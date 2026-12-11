@@ -1,17 +1,29 @@
 # Piani
 
-Un file per piano: `piano-NN-<nome>.md` (es. `piano-01-scheduler.md`). Il flusso è quello descritto in `CLAUDE.md`:
+Un file per piano: `piano-NN.md` (es. `piano-01.md`). Il flusso è quello descritto in `CLAUDE.md`:
 brainstorming → piano approvato → esecuzione, un task alla volta, un commit per task.
 
 ## Indice
 
 | # | Piano | Stato |
 |---|-------|-------|
-| — | — | — |
+| 01 | [Scraping schedulato alle 18](piano-01.md) | approvato |
 
 Stati: `bozza` · `approvato` · `in corso` · `concluso`.
 
 ---
+
+## Come si scrive un piano
+
+1. **Goal** — una riga: cosa c'è a piano finito.
+2. **Descrizione** — come funziona, passo per passo, e cosa resta fuori dal piano. Se serve, la struttura dei file.
+3. **Scelte** — tutte le decisioni prese nel brainstorming, in un solo elenco "scelta — perché". Sotto: le nuove
+   dipendenze (con il motivo) e i rischi noti.
+4. **Esperimento** — solo se il piano valuta o confronta qualcosa; altrimenti "Non previsto".
+5. **Task** — piccoli, uno per commit. Ognuno ha una descrizione breve (cosa fa e perché), i file, la verifica e, se
+   servono, le interfacce e i nomi dei test. In testa ai task, i casi delicati da controllare in revisione, con il
+   task che li testa.
+6. **Esito** — si scrive a piano finito.
 
 ## Modello
 
@@ -21,23 +33,39 @@ Copia il blocco qui sotto in un nuovo file e compila le sezioni.
 # Piano NN — <titolo>
 
 **Stato:** bozza
+
 **Passo della pipeline:** <es. 1 — Scraping>
 
-## Obiettivo
+## Goal
 
-Cosa deve funzionare a piano finito, in due o tre righe.
+<Una riga.>
 
-## Brainstorming
+## Descrizione
 
-Scelte fatte dall'utente, ognuna con il perché e le alternative scartate.
+<Cosa fa e come funziona, passo per passo.>
 
-| Scelta | Perché | Alternative scartate |
-|--------|--------|----------------------|
-| … | … | … |
+**Fuori da questo piano:** …
 
-Nuove dipendenze (con motivazione): …
+### Struttura dei file
 
-## Esperimento (solo se il piano valuta o confronta qualcosa)
+```
+<file e cartelle, con una riga su cosa fa ciascuno>
+```
+
+## Scelte
+
+- **<scelta>** — <perché>
+- **<scelta>** — <perché>
+
+Dipendenze: <nuove dipendenze e perché>.
+
+Rischi noti:
+
+- …
+
+## Esperimento
+
+<Solo se il piano valuta o confronta qualcosa, altrimenti "Non previsto".>
 
 - **Problema:** …
 - **Ipotesi:** …
@@ -48,19 +76,21 @@ Nuove dipendenze (con motivazione): …
 
 ## Task
 
-Ogni task è piccolo, ha una verifica e corrisponde a un commit
-(`piano N, task M: <breve descrizione>`).
+Ogni task è un commit (`piano N, task M: <breve descrizione>`) e si fa solo dopo il via dell'utente.
+
+Casi delicati da controllare in revisione: <caso> (task M); …
 
 - [ ] **Task 0 — brainstorming e piano**
+  - Descrizione: scelte e piano messi per iscritto e approvati prima di scrivere codice.
+  - File: `docs/piani/piano-NN.md`, `docs/piani/README.md` (indice).
   - Verifica: piano approvato dall'utente.
+
 - [ ] **Task 1 — <titolo>**
-  - Cosa: …
+  - Descrizione: <cosa fa e perché, in 2–3 righe>.
   - File: …
-  - Verifica: <test da eseguire, oppure controllo a mano descritto passo per passo>
-- [ ] **Task 2 — <titolo>**
-  - Cosa: …
-  - File: …
-  - Verifica: …
+  - Interfacce: <firme che gli altri task usano, se servono>
+  - Test: <nomi dei test, con i valori attesi quando contano>
+  - Verifica: <comando da eseguire e risultato atteso, oppure controllo a mano descritto passo per passo>
 
 ## Esito
 
