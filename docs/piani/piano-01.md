@@ -125,7 +125,7 @@ altri (task 2, 3); un'eccezione che non ferma lo scheduler (task 7); NaN di pand
     - `test_chiave_con_azienda_vuota` non solleva errori.
   - Verifica: `.venv/Scripts/python -m pytest -v` → tutti verdi.
 
-- [ ] **Task 2 — ricerca su Indeed e Glassdoor**
+- [x] **Task 2 — ricerca su Indeed e Glassdoor**
   - Descrizione: per ogni sito e ogni ricerca di `config.yaml` chiede a JobSpy gli annunci delle ultime 24 ore,
     descrizione compresa, e li trasforma in `Annuncio`. Se un sito non risponde, si passa agli altri.
   - File: `scraping/altri_siti.py`, `tests/test_altri_siti.py`.
