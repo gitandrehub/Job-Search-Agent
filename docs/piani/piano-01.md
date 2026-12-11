@@ -140,7 +140,7 @@ altri (task 2, 3); un'eccezione che non ferma lo scheduler (task 7); NaN di pand
     - `test_stesso_id_in_due_ricerche_compare_una_volta`
   - Verifica: `pytest tests/test_altri_siti.py -v` verde.
 
-- [ ] **Task 3 — ricerca su LinkedIn**
+- [x] **Task 3 — ricerca su LinkedIn**
   - Descrizione: per ogni zona di `config.yaml` cerca su LinkedIn e raccoglie titolo, azienda, località e id, senza
     descrizione. Aggiunge i filtri che JobSpy non passa (tempo pieno, remoto) e, se LinkedIn limita le richieste
     (429), aspetta e riprende da dove si era fermato.
