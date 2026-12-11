@@ -1,7 +1,4 @@
 python-jobspy
 pyyaml
-requests
-beautifulsoup4
-python-dotenv
-pypdf  # solo se cv_file è un PDF
-schedule  # scheduler in-process per il lancio giornaliero (piano 1)
+schedule  # scheduler in-process per il lancio giornaliero
+pytest

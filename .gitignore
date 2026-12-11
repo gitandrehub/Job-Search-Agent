@@ -8,3 +8,5 @@ config.yaml
 
 
 CLAUDE.md
+/dati
+__pycache__/

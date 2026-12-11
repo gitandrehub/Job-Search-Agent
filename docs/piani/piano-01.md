@@ -103,12 +103,12 @@ Casi delicati da controllare in revisione, ognuno con un test nel task indicato:
 altri (task 2, 3); un'eccezione che non ferma lo scheduler (task 7); NaN di pandas che non finiscono nel JSON
 (task 2); nessun annuncio → file con `[]` (task 6); località vuota → fuori zona (task 5).
 
-- [ ] **Task 0 — brainstorming e piano**
+- [x] **Task 0 — brainstorming e piano**
   - Descrizione: scelte e piano messi per iscritto e approvati prima di scrivere codice.
-  - File: `docs/piani/piano-01-scheduler.md`, `docs/piani/README.md` (modello e indice), `.gitignore`.
+  - File: `docs/piani/piano-01.md`, `docs/piani/README.md` (modello e indice), `.gitignore`.
   - Verifica: piano approvato dall'utente.
 
-- [ ] **Task 1 — struttura, dipendenze, `Annuncio` e `chiave()`**
+- [x] **Task 1 — struttura, dipendenze, `Annuncio` e `chiave()`**
   - Descrizione: prepara il progetto (cartelle, `requirements.txt`, pytest) e definisce come è fatto un annuncio e
     come si riconosce lo stesso annuncio su siti diversi. Tutti gli altri task usano queste due cose.
   - File: `requirements.txt`, `pytest.ini`, `.gitignore` (+ `dati/`), `scraping/__init__.py`,
