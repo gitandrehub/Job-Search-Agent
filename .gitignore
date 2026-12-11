@@ -1,0 +1,10 @@
+.venv
+/agents
+.env
+/prove_modelli
+/cv
+cerca_lavoro.bat
+config.yaml
+
+
+CLAUDE.md
