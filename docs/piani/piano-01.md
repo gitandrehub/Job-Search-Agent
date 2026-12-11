@@ -33,6 +33,7 @@ Ogni annuncio nel file del giorno ha: `id`, `sito`, `url`, `titolo`, `azienda`, 
 
 ```
 scheduler.py                 avvio: legge config.yaml, programma l'esecuzione alle 18, --ora per lanciarla subito
+scraping/test_scraping.py   prova a mano: un annuncio per sito, passo per passo, in un file .log
 scraping/
   __init__.py
   annuncio.py                Annuncio (dataclass) e chiave() per i duplicati
@@ -42,7 +43,7 @@ scraping/
   esecuzione.py              duplicati, pre-filtro, già visti, descrizioni, file del giorno, seen.json
 tests/                       un file di test per modulo
 pytest.ini                   pythonpath = . , testpaths = tests
-dati/                        fuori da git: annunci/, scartati/, seen.json, scraping.log
+dati/                        fuori da git: annunci/, scartati/, seen.json, scraping.log, prova_un_annuncio.log
 ```
 
 Le funzioni che aspettano (`time.sleep`) o chiamano i siti si passano come argomento: i test usano oggetti finti e
@@ -210,7 +211,7 @@ altri (task 2, 3); un'eccezione che non ferma lo scheduler (task 7); NaN di pand
     - `test_file_del_giorno_e_json_valido_con_accenti`
   - Verifica: `pytest -v` → tutti verdi.
 
-- [ ] **Task 7 — scheduler e configurazione**
+- [x] **Task 7 — scheduler e configurazione**
   - Descrizione: lo script da lanciare. Legge `config.yaml`, programma l'esecuzione alle 18 e resta acceso; con
     `--ora` la fa subito, utile per provarla. Un errore in un'esecuzione finisce nel log ma non ferma lo script.
   - File: `scheduler.py`, `tests/test_scheduler.py`, `config.yaml` (fuori da git).
@@ -239,6 +240,26 @@ altri (task 2, 3); un'eccezione che non ferma lo scheduler (task 7); NaN di pand
          `id_visto`, e nel log non ci sono download di pagine LinkedIn per loro.
       2. `orario` a 2 minuti nel futuro, `scheduler.py` senza `--ora` → l'esecuzione parte all'orario e lo script
          resta acceso.
+- [x] **Task 8 — prova passo passo su un annuncio per sito**
+  - Descrizione: prima di chiudere il piano, vedere con dati veri su cosa lavorerà l'LLM. Lo script prende un
+    annuncio per sito (LinkedIn, Indeed, Glassdoor) e scrive in un file `.log` ogni stato intermedio: la riga grezza
+    di JobSpy, l'`Annuncio` che ne esce, il pre-filtro, il controllo "già visto", la pagina LinkedIn e, alla fine,
+    il dizionario esatto che finirebbe nel file del giorno.
+  - Scelte:
+    - Usa le stesse funzioni del passo 1 (`cerca_altri_siti`, `cerca_linkedin`, `motivo_scarto`,
+      `scarica_descrizione`); i dati grezzi si leggono passando versioni di `scrape` e dello scraper LinkedIn che
+      scrivono nel log quello che ricevono. Il codice del passo 1 non cambia.
+    - Prima ricerca di ogni sito in `config.yaml`, al massimo 10 risultati; finestra di 24 ore, `--ore N` per
+      allargarla.
+    - Per ogni sito si va avanti fino al primo annuncio che passa il pre-filtro e non è già visto; quelli scartati
+      prima restano nel log con il motivo. Se nessuno dei 10 passa, il log lo dice.
+    - Scrive solo `dati/prova_un_annuncio.log` (sovrascritto a ogni lancio): non scrive il file del giorno né
+      `seen.json`, che legge soltanto. Così una prova non fa risultare "già visti" annunci veri.
+  - File: `scraping/test_scraping.py`.
+  - Verifica: controllo a mano dell'utente. `.venv/Scripts/python scraping/test_scraping.py` → in
+    `dati/prova_un_annuncio.log`, per ogni sito, la riga grezza, l'`Annuncio`, il pre-filtro e (per LinkedIn) la
+    descrizione scaricata, fino a un annuncio con "OK"; `dati/seen.json` e `dati/annunci/` non cambiano.
+
 ## Esito
 
 Da scrivere a piano finito.
