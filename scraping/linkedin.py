@@ -81,3 +81,27 @@ def cerca_linkedin(
         log.info("  %-28s %3d trovati, %3d nuovi", s["location"], len(trovati), nuovi)
         dormi(random.uniform(*li["pause_between_requests_s"]))
     return annunci
+
+
+def scarica_descrizione(
+    scraper: RicercaLinkedIn,
+    annuncio: Annuncio,
+    pausa: tuple[float, float],
+    tentativi: int,
+    dormi: Callable[[float], None] = time.sleep,
+) -> bool:
+    """Apre la pagina LinkedIn dell'annuncio e ne scrive la descrizione in `annuncio.descrizione`.
+
+    Prima di ogni pagina aspetta una pausa casuale in `pausa`, più 30 s per ogni tentativo già fallito: è l'unico
+    punto in cui si aprono pagine LinkedIn, quindi qui si decide il ritmo delle richieste.
+    `_fetch_details` è un metodo interno di JobSpy (1.4.1) e usa la sessione aperta da `scrape()`: va chiamato
+    dopo almeno una ricerca con lo stesso scraper. Restituisce False se dopo `tentativi` la descrizione è vuota.
+    """
+    id_linkedin = annuncio.id.removeprefix("li-")
+    for tentativo in range(tentativi):
+        dormi(random.uniform(*pausa) + tentativo * 30)
+        descrizione = scraper._fetch_details(id_linkedin).get("description")
+        if descrizione:
+            annuncio.descrizione = descrizione
+            return True
+    return False

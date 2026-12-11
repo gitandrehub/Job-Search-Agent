@@ -158,7 +158,7 @@ altri (task 2, 3); un'eccezione che non ferma lo scheduler (task 7); NaN di pand
     - `test_errore_non_429_passa_alla_ricerca_successiva`
   - Verifica: `pytest tests/test_linkedin.py -v` verde.
 
-- [ ] **Task 4 — descrizioni LinkedIn**
+- [x] **Task 4 — descrizioni LinkedIn**
   - Descrizione: apre la pagina di un singolo annuncio LinkedIn e ne prende la descrizione, aspettando tra una
     pagina e l'altra e riprovando se la pagina torna vuota. È l'unico punto in cui si aprono pagine LinkedIn.
   - File: `scraping/linkedin.py`, `tests/test_linkedin.py`.

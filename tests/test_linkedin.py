@@ -2,7 +2,8 @@ from datetime import date
 
 from jobspy.model import JobPost, Location, ScraperInput
 
-from scraping.linkedin import RicercaLinkedIn, cerca_linkedin
+from scraping.annuncio import Annuncio
+from scraping.linkedin import RicercaLinkedIn, cerca_linkedin, scarica_descrizione
 
 ERRORE_429 = "response status code 429 (blocked: use a proxy)"
 
@@ -104,3 +105,43 @@ def test_ricerca_linkedin_aggiunge_i_parametri_extra() -> None:
     params = scraper._search_params()
     assert params["f_JT"] == "F" and params["f_WT"] == "2"
     assert params["f_TPR"] == "r86400" and params["keywords"] == "AI"
+
+
+class DettagliFinti:
+    """Al posto di RicercaLinkedIn per _fetch_details: restituisce le risposte preparate, una per chiamata."""
+
+    def __init__(self, *risposte: dict) -> None:
+        self.risposte = list(risposte)
+        self.chiamate: list[str] = []
+
+    def _fetch_details(self, job_id: str) -> dict:
+        self.chiamate.append(job_id)
+        return self.risposte.pop(0)
+
+
+def annuncio_linkedin() -> Annuncio:
+    return Annuncio(id="li-42", sito="LinkedIn", url="u", titolo="AI Engineer", azienda="Acme", localita="Torino",
+                    data_pubblicazione=None, ricerca_remota=False, descrizione=None)
+
+
+def test_descrizione_al_primo_tentativo() -> None:
+    scraper, a, pause = DettagliFinti({"description": "Testo"}), annuncio_linkedin(), Pause()
+    assert scarica_descrizione(scraper, a, (4, 8), 3, dormi=pause) is True
+    assert a.descrizione == "Testo"
+    assert scraper.chiamate == ["42"]            # id senza il prefisso "li-"
+    assert 4 <= pause.secondi[0] <= 8            # prima pagina: solo la pausa normale
+
+
+def test_riprova_quando_la_descrizione_e_vuota() -> None:
+    scraper, a, pause = DettagliFinti({}, {"description": "Testo"}), annuncio_linkedin(), Pause()
+    assert scarica_descrizione(scraper, a, (4, 8), 3, dormi=pause) is True
+    assert len(scraper.chiamate) == 2
+    assert pause.secondi[1] >= 30 + 4            # dal secondo tentativo aspetta di più
+    assert a.descrizione == "Testo"
+
+
+def test_restituisce_false_dopo_tutti_i_tentativi() -> None:
+    scraper, a = DettagliFinti({}, {"description": None}, {}), annuncio_linkedin()
+    assert scarica_descrizione(scraper, a, (4, 8), 3, dormi=Pause()) is False
+    assert len(scraper.chiamate) == 3
+    assert a.descrizione is None
