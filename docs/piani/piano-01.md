@@ -171,7 +171,7 @@ altri (task 2, 3); un'eccezione che non ferma lo scheduler (task 7); NaN di pand
     - `test_restituisce_false_dopo_tutti_i_tentativi`
   - Verifica: `pytest tests/test_linkedin.py -v` verde.
 
-- [ ] **Task 5 — pre-filtro**
+- [x] **Task 5 — pre-filtro**
   - Descrizione: decide se un annuncio va scartato subito e perché: titolo da escludere (senior, lead, stage…) o
     località fuori dalle zone ammesse quando la ricerca non è remota.
   - File: `scraping/filtri.py`, `tests/test_filtri.py`.
@@ -186,7 +186,7 @@ altri (task 2, 3); un'eccezione che non ferma lo scheduler (task 7); NaN di pand
     - `test_localita_vuota_in_ricerca_non_remota_scartata`
   - Verifica: `pytest tests/test_filtri.py -v` verde.
 
-- [ ] **Task 6 — esecuzione completa**
+- [x] **Task 6 — esecuzione completa**
   - Descrizione: mette insieme i pezzi nell'ordine della *Descrizione* (cerca → duplicati → pre-filtro → già visti →
     descrizioni LinkedIn) e scrive il file del giorno, il file degli scartati e `seen.json`.
   - File: `scraping/esecuzione.py`, `tests/test_esecuzione.py`.
@@ -213,7 +213,7 @@ altri (task 2, 3); un'eccezione che non ferma lo scheduler (task 7); NaN di pand
 - [ ] **Task 7 — scheduler e configurazione**
   - Descrizione: lo script da lanciare. Legge `config.yaml`, programma l'esecuzione alle 18 e resta acceso; con
     `--ora` la fa subito, utile per provarla. Un errore in un'esecuzione finisce nel log ma non ferma lo script.
-  - File: `scheduler.py`, `tests/test_scheduler.py`, `config.yaml` (fuori da git), `README.md`.
+  - File: `scheduler.py`, `tests/test_scheduler.py`, `config.yaml` (fuori da git).
   - Sezioni nuove in `config.yaml`:
     ```yaml
     scheduler:
@@ -239,8 +239,6 @@ altri (task 2, 3); un'eccezione che non ferma lo scheduler (task 7); NaN di pand
          `id_visto`, e nel log non ci sono download di pagine LinkedIn per loro.
       2. `orario` a 2 minuti nel futuro, `scheduler.py` senza `--ora` → l'esecuzione parte all'orario e lo script
          resta acceso.
-  - README: come si lancia e dove finiscono i file.
-
 ## Esito
 
 Da scrivere a piano finito.
