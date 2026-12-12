@@ -10,3 +10,4 @@ config.yaml
 CLAUDE.md
 /dati
 __pycache__/
+/tests

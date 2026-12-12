@@ -1,8 +1,9 @@
-"""Prova a mano del passo 2a: annunci veri dello scraping → agente → terminale e dati/test_estrazione.log.
+"""Prova a mano dei passi 2a e 3: annunci veri dello scraping → agente → terminale e dati/test_estrazione.log.
 
 Fa le veci di LangSmith finché il tracing è spento: nel log ci sono, per ogni annuncio, l'annuncio, ogni chiamata al
-modello (dell'agente e quella dentro il tool) con messaggi, risposta e token, ogni chiamata ai tool e l'`Estrazione`
-finale. Non scrive altri file: legge soltanto il file del giorno.
+modello (dell'agente e quelle dentro i tool) con messaggi, risposta e token, ogni chiamata ai tool, l'`Estrazione`,
+l'esito dei filtri e la valutazione con lo score; alla fine gli annunci valutati ordinati per score. Non scrive altri
+file: legge soltanto il file del giorno e il CV completo.
 
 Uso:
     python -m agente.test_estrazione                        # i primi 3 annunci nuovi dell'ultimo file del giorno
@@ -22,7 +23,8 @@ from pathlib import Path
 
 import yaml
 
-from agente.agente import crea_agente, estrai
+from agente.agente import EsitoAnnuncio, crea_agente, elabora
+from agente.cv import leggi_cv
 from agente.llm import configura_langsmith, crea_llm, leggi_env
 from agente.log_tracce import LogTracce
 from agente.tools import Contesto
@@ -77,11 +79,15 @@ def main(argv: list[str] | None = None) -> int:
 
     llm = crea_llm(cfg, env)
     agente = crea_agente(llm)
-    contesto = Contesto(annunci={a.id: a for a in nuovi}, llm_estrazione=llm,
-                        max_caratteri=cfg["llm"]["max_description_chars"])
+    candidato = cfg["candidato"]
+    contesto = Contesto(annunci={a.id: a for a in nuovi}, llm_estrazione=llm, llm_valutazione=llm,
+                        max_caratteri=cfg["llm"]["max_description_chars"],
+                        cv=leggi_cv(CARTELLA / candidato["cv_completo"]), candidato=candidato,
+                        filtri=cfg["filters"], scoring=cfg["scoring"])
     tracce = LogTracce(logging.getLogger("tracce"))
 
     riusciti = 0
+    valutati: list[tuple[Annuncio, EsitoAnnuncio]] = []
     for n, a in enumerate(nuovi, 1):
         log.info("=" * 100)
         log.info("ANNUNCIO %d di %d: %s — %s", n, len(nuovi), a.titolo, a.azienda)
@@ -92,19 +98,34 @@ def main(argv: list[str] | None = None) -> int:
         log.info("Annuncio dal file del giorno:\n%s", _json(intestazione))
         inizio = time.monotonic()
         try:
-            e = estrai(agente, a, contesto, callbacks=[tracce])
+            esito = elabora(agente, a, contesto, callbacks=[tracce])
         except Exception:
-            log.exception("Errore durante l'estrazione di %s", a.id)
+            log.exception("Errore durante l'elaborazione di %s", a.id)
             continue
         durata = time.monotonic() - inizio
-        if e is None:
+        if esito is None:
             log.warning("--- NESSUNA ESTRAZIONE per %s (%.1f s): il tool non l'ha prodotta ---", a.id, durata)
             continue
         riusciti += 1
-        log.info("--- ESTRAZIONE FINALE per %s (%.1f s) ---\n%s", a.id, durata, _json(e.model_dump()))
+        log.info("--- ESTRAZIONE per %s (%.1f s) ---\n%s", a.id, durata, _json(esito.estrazione.model_dump()))
+        if esito.motivo_scarto:
+            log.info("--- SCARTATO dai filtri: %s ---", esito.motivo_scarto)
+        elif esito.punteggio is None:
+            log.warning("--- NESSUNA VALUTAZIONE per %s: l'agente non ha chiamato valutazione_annuncio ---", a.id)
+        else:
+            p = esito.punteggio
+            log.info("--- VALUTAZIONE ---\n%s\nscore modello %d + bonus %d (zona %s) = score %d",
+                     _json(p.valutazione.model_dump()), p.valutazione.score, p.bonus, p.zona, p.score)
+            valutati.append((a, esito))
 
-    log.info("Fine: %d estrazioni riuscite su %d annunci", riusciti, len(nuovi))
-    print(f"Fatto: {riusciti}/{len(nuovi)} estrazioni — {file_log}")
+    log.info("=" * 100)
+    log.info("Annunci valutati, per score:")
+    for a, esito in sorted(valutati, key=lambda v: v[1].punteggio.score, reverse=True):
+        log.info("  %3d  %s — %s (%s)", esito.punteggio.score, a.titolo, a.azienda, a.localita)
+    scartati = sum(1 for es in contesto.esiti.values() if es.motivo_scarto)
+    log.info("Fine: %d estrazioni su %d annunci; %d scartati dai filtri, %d valutati",
+             riusciti, len(nuovi), scartati, len(valutati))
+    print(f"Fatto: {riusciti}/{len(nuovi)} estrazioni, {scartati} scartati, {len(valutati)} valutati — {file_log}")
     return 0
 
 

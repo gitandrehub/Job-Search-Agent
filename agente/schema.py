@@ -76,3 +76,20 @@ class Estrazione(BaseModel):
                 and self.ral_min_annua_eur > self.ral_max_annua_eur):
             raise ValueError("ral_min_annua_eur è più alta di ral_max_annua_eur")
         return self
+
+
+class Valutazione(BaseModel):
+    """Quanto l'annuncio è adatto al candidato (passo 3). Prima i motivi, poi lo score che ne deriva."""
+
+    perche: str = Field(
+        description="Max 25 parole: i punti concreti del CV che corrispondono alle mansioni e quanto il ruolo è "
+                    "vicino agli interessi del candidato.")
+    cosa_manca: str = Field(
+        description="Max 20 parole: i requisiti obbligatori dell'annuncio che il candidato non ha; 'niente' se non "
+                    "manca nulla.")
+    score: int = Field(
+        ge=0, le=100,
+        description="0-100: quanto il candidato è adatto e ha possibilità reali, deciso da perche e cosa_manca. "
+                    "90+ match quasi perfetto per un junior; 70-89 buono; 50-69 parziale; <50 poco adatto. "
+                    "Penalizza molto se chiede più esperienza di quella del candidato o competenze obbligatorie "
+                    "che non ha.")
