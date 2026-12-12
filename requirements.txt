@@ -2,3 +2,6 @@ python-jobspy
 pyyaml
 schedule  # scheduler in-process per il lancio giornaliero
 pytest
+langchain  # create_agent, @tool, callback; porta langgraph, langchain-core, langsmith, pydantic
+langchain-deepseek  # modello DeepSeek per LangChain
+python-dotenv  # legge il file .env
