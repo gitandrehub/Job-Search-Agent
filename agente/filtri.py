@@ -28,6 +28,8 @@ def localita_ammessa(annuncio: Annuncio, filtri: dict) -> bool:
 
 def motivo_scarto_estrazione(annuncio: Annuncio, e: Estrazione, filtri: dict) -> str | None:
     """Perché l'annuncio va scartato dopo l'estrazione, o None se passa al passo 3."""
+    if e.lingua_annuncio in filtri["lingue_escluse"]:   # il candidato non si candida in queste lingue
+        return f"annuncio in {e.lingua_annuncio.lower()}"
     if e.pertinenza_ai == "assente":
         return "non legato all'AI"
     anni = e.anni_esperienza_min

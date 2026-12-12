@@ -54,7 +54,9 @@ che, con il CV completo e gli interessi di carriera di `config.yaml`, produce `p
 7. **Agente.** Il system prompt passa a due passi: 1) `estrazione_feature`; 2) se l'annuncio non è scartato,
    `valutazione_annuncio`. La funzione che lancia l'agente restituisce un esito unico per annuncio: estrazione,
    motivo di scarto, valutazione, zona e score finale.
-8. **Prova a mano.** Lo script del piano 2 scrive nel log anche il filtro e la valutazione. L'utente controlla gli
+8. **Lingua** (task 7, aggiunto con il piano 05). Si scartano anche gli annunci in una lingua di
+   `filters.lingue_escluse` (tedesco e francese), riconosciuta dall'estrazione.
+9. **Prova a mano.** Lo script del piano 2 scrive nel log anche il filtro e la valutazione. L'utente controlla gli
    score su alcuni annunci veri.
 
 **Fuori da questo piano:** notorietà dell'azienda (2b) e il suo peso sullo score; scarti salvati in un file;
@@ -248,6 +250,17 @@ Casi delicati da controllare in revisione:
     - Per l'annuncio valutato ci sono 5 chiamate al modello (agente, estrazione, agente, valutazione, agente). La
       valutazione ha ~5.500 token in ingresso, nessuno in cache alla prima chiamata.
     - Controllo dell'utente in attesa: con un solo annuncio valutato serve una prova con più annunci.
+
+- [x] **Task 7 — scarto degli annunci in tedesco e francese**
+  - Descrizione: aggiunto durante il brainstorming del piano 05. Il candidato non si candida ad annunci in tedesco o
+    francese: `motivo_scarto_estrazione` li scarta in base a `lingua_annuncio`, che l'estrazione già restituisce.
+    È il primo controllo del filtro, così né lo scoring né la cover letter partono. Le lingue escluse sono in
+    `filters.lingue_escluse` di config.
+  - File: `config.yaml`, `agente/filtri.py`, `tests/test_filtri_estrazione.py`, `tests/test_tools.py` (`FILTRI`).
+  - Test: `test_annuncio_in_tedesco_scartato`, `test_annuncio_in_francese_scartato`,
+    `test_annuncio_in_inglese_passa`.
+  - Verifica: `pytest -v` verde (tutta la suite).
+  - Fatto: il motivo di scarto è "annuncio in tedesco" / "annuncio in francese". Suite: 119 test verdi.
 
 ## Esito
 
