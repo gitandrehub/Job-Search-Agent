@@ -10,6 +10,7 @@ brainstorming → piano approvato → esecuzione, un task alla volta, un commit 
 | 01 | [Scraping schedulato alle 18](piano-01.md) | approvato |
 | 02 | [Agente LangGraph ed estrazione dall'annuncio](piano-02.md) | in corso |
 | 03 | [Filtri dopo l'estrazione e scoring dell'annuncio](piano-03.md) | in corso |
+| 05 | [Cover letter](piano-05.md) | in corso |
 
 Stati: `bozza` · `approvato` · `in corso` · `concluso`.
 

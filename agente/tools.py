@@ -2,7 +2,8 @@
 
 Gli annunci non passano dagli argomenti dei tool: l'agente passa solo l'`id`, il tool prende l'annuncio dal
 `Contesto` dell'esecuzione. Così la descrizione non entra nei messaggi dell'agente e non può essere alterata.
-Per lo stesso motivo l'estrazione del passo 2a arriva al passo 3 dal `Contesto`, non dall'agente.
+Per lo stesso motivo l'estrazione del passo 2a arriva al passo 3 dal `Contesto`, non dall'agente, e il punteggio del
+passo 3 arriva alla cover letter (passo 5) allo stesso modo.
 """
 
 from __future__ import annotations
@@ -11,15 +12,17 @@ import json
 import logging
 import re
 from dataclasses import dataclass, field
+from pathlib import Path
 from typing import TypeVar
 
 from langchain.tools import ToolRuntime
 from langchain_core.language_models import BaseChatModel
-from langchain_core.messages import BaseMessage, HumanMessage, SystemMessage
+from langchain_core.messages import AIMessage, BaseMessage, HumanMessage, SystemMessage
 from langchain_core.tools import tool
 from pydantic import BaseModel
 
 from agente.filtri import bonus, motivo_scarto_estrazione, zona
+from agente.lettera import lingua_lettera, messaggi_lettera, nome_file, problemi_lettera
 from agente.schema import Estrazione, Valutazione
 from scraping.annuncio import Annuncio
 
@@ -72,11 +75,21 @@ class Punteggio:
 
 
 @dataclass
+class Lettera:
+    """Il risultato del passo 5: la cover letter completa (apertura fissa + parte del modello) e dove è salvata."""
+
+    testo: str
+    lingua: str      # "Italiano" o "Inglese"
+    percorso: Path
+
+
+@dataclass
 class Contesto:
     """Quello che i tool leggono durante un'esecuzione dell'agente.
 
-    Tutto è fisso tranne `esiti`, che `estrazione_feature` riempie e `valutazione_annuncio` legge. Non è
-    thread-safe: le esecuzioni dell'agente sono una alla volta, un annuncio dopo l'altro.
+    Tutto è fisso tranne `esiti`, che `estrazione_feature` riempie e `valutazione_annuncio` legge, e `punteggi`, che
+    `valutazione_annuncio` riempie e `cover_letter` legge. Non è thread-safe: le esecuzioni dell'agente sono una
+    alla volta, un annuncio dopo l'altro.
     """
 
     annunci: dict[str, Annuncio]   # per id
@@ -87,7 +100,12 @@ class Contesto:
     candidato: dict                # sezione `candidato` di config.yaml: profilo e interessi
     filtri: dict                   # sezione `filters` di config.yaml
     scoring: dict                  # sezione `scoring` di config.yaml
+    llm_lettera: BaseChatModel
+    lettera: dict                  # sezione `cover_letter` di config.yaml
+    esempi: list[str]              # lettere d'esempio del candidato (`leggi_esempi`)
+    cartella_lettere: Path         # dove salvare le lettere
     esiti: dict[str, EsitoEstrazione] = field(default_factory=dict)   # per id, scritto dal passo 2a
+    punteggi: dict[str, Punteggio] = field(default_factory=dict)      # per id, scritto dal passo 3
 
 
 def pulisci_descrizione(testo: str) -> str:
@@ -199,8 +217,73 @@ def valutazione_annuncio(id_annuncio: str, runtime: ToolRuntime[Contesto]) -> tu
     z = zona(annuncio, e, ctx.filtri, ctx.scoring)
     b = bonus(annuncio, e, z, ctx.scoring)
     p = Punteggio(valutazione=v, zona=z, bonus=b, score=min(100, v.score + b))
+    ctx.punteggi[id_annuncio] = p
+    soglia = ctx.lettera["soglia_score"]
+    seguito = (f"sopra la soglia della cover letter ({soglia}): chiama cover_letter" if p.score >= soglia
+               else f"sotto la soglia della cover letter ({soglia}): hai finito")
     return (f"Valutazione completata per {id_annuncio}: score={p.score} (modello {v.score} + bonus {b}, "
-            f"zona {z})."), p
+            f"zona {z}), {seguito}."), p
 
 
-TOOLS = [estrazione_feature, valutazione_annuncio]
+def scrivi_seconda_parte(ctx: Contesto, messaggi: list[BaseMessage], fonti: str,
+                         apertura: str) -> tuple[str, list[str]]:
+    """La parte della lettera scritta dal modello e i problemi rimasti (lista vuota se si può salvare).
+
+    Se la risposta non passa i controlli si richiede, con la risposta e i problemi trovati, fino a `TENTATIVI`
+    volte in tutto. `fonti` è annuncio + CV, da dove possono venire i numeri.
+    """
+    testo, problemi = "", ["nessuna risposta"]
+    for tentativo in range(1, TENTATIVI + 1):
+        testo = ctx.llm_lettera.invoke(messaggi).text.strip()
+        problemi = problemi_lettera(testo, fonti, apertura, ctx.lettera)
+        if not problemi:
+            break
+        log.warning("Cover letter non valida (tentativo %d di %d): %s", tentativo, TENTATIVI, "; ".join(problemi))
+        messaggi = [*messaggi, AIMessage(testo),
+                    HumanMessage("Il testo ha questi problemi: " + "; ".join(problemi) +
+                                 ". Riscrivilo correggendoli, con le stesse regole. Rispondi solo con il testo.")]
+    return testo, problemi
+
+
+@tool(response_format="content_and_artifact")
+def cover_letter(id_annuncio: str, runtime: ToolRuntime[Contesto]) -> tuple[str, Lettera | None]:
+    """Passo 5: scrive la cover letter per l'annuncio con questo id e la salva in un file. Va chiamato dopo
+    `valutazione_annuncio` e solo se la valutazione dice che l'annuncio è sopra la soglia.
+
+    Args:
+        id_annuncio: l'id dell'annuncio, esattamente come indicato nel messaggio (es. "li-4499778326").
+    """
+    ctx = runtime.context
+    annuncio = ctx.annunci.get(id_annuncio)
+    if annuncio is None:
+        return f"Errore: nessun annuncio con id {id_annuncio!r}. Id disponibili: {', '.join(ctx.annunci)}.", None
+    esito = ctx.esiti.get(id_annuncio)
+    if esito is not None and esito.motivo_scarto:
+        return f"Errore: l'annuncio {id_annuncio} è scartato ({esito.motivo_scarto}), niente lettera.", None
+    p = ctx.punteggi.get(id_annuncio)
+    # la soglia la garantisce il codice: anche se l'agente sbaglia, il modello non parte
+    if esito is None or p is None:
+        return f"Errore: l'annuncio {id_annuncio} non è ancora valutato: chiama prima valutazione_annuncio.", None
+    soglia = ctx.lettera["soglia_score"]
+    if p.score < soglia:
+        return f"Errore: l'annuncio {id_annuncio} ha score {p.score}, sotto la soglia {soglia}: niente lettera.", None
+
+    lingua = lingua_lettera(esito.estrazione)
+    apertura = ctx.lettera["apertura"][lingua].strip()
+    annuncio_testo = testo_annuncio(annuncio, ctx.max_caratteri)
+    messaggi = messaggi_lettera(annuncio_testo, esito.estrazione, lingua, apertura, ctx.esempi, ctx.candidato,
+                                ctx.cv, ctx.lettera["max_parole"])
+    seconda, problemi = scrivi_seconda_parte(ctx, messaggi, f"{annuncio_testo}\n{ctx.cv}", apertura)
+    if problemi:   # meglio nessuna lettera che una con un numero inventato
+        return (f"Errore: la cover letter per {id_annuncio} non passa i controlli dopo {TENTATIVI} tentativi "
+                f"({'; '.join(problemi)}), non salvata."), None
+
+    testo = f"{apertura}\n\n{seconda}\n"
+    percorso = ctx.cartella_lettere / nome_file(annuncio.azienda, annuncio.titolo)
+    percorso.parent.mkdir(parents=True, exist_ok=True)
+    percorso.write_text(testo, encoding="utf-8")   # stessa azienda e stesso titolo: si sovrascrive
+    return (f"Cover letter scritta per {id_annuncio} ({lingua}, {len(seconda.split())} parole dopo "
+            f"l'apertura): {percorso.name}."), Lettera(testo=testo, lingua=lingua, percorso=percorso)
+
+
+TOOLS = [estrazione_feature, valutazione_annuncio, cover_letter]

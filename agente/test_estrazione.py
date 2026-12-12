@@ -1,9 +1,9 @@
-"""Prova a mano dei passi 2a e 3: annunci veri dello scraping → agente → terminale e dati/test_estrazione.log.
+"""Prova a mano dei passi 2a, 3 e 5: annunci veri dello scraping → agente → terminale e dati/test_estrazione.log.
 
 Fa le veci di LangSmith finché il tracing è spento: nel log ci sono, per ogni annuncio, l'annuncio, ogni chiamata al
 modello (dell'agente e quelle dentro i tool) con messaggi, risposta e token, ogni chiamata ai tool, l'`Estrazione`,
-l'esito dei filtri e la valutazione con lo score; alla fine gli annunci valutati ordinati per score. Non scrive altri
-file: legge soltanto il file del giorno e il CV completo.
+l'esito dei filtri, la valutazione con lo score e la cover letter; alla fine gli annunci valutati ordinati per score.
+Oltre al log scrive solo le cover letter, nella cartella di `cover_letter` in config.yaml.
 
 Uso:
     python -m agente.test_estrazione                        # i primi 3 annunci nuovi dell'ultimo file del giorno
@@ -25,6 +25,7 @@ import yaml
 
 from agente.agente import EsitoAnnuncio, crea_agente, elabora
 from agente.cv import leggi_cv
+from agente.lettera import leggi_esempi
 from agente.llm import configura_langsmith, crea_llm, leggi_env
 from agente.log_tracce import LogTracce
 from agente.tools import Contesto
@@ -80,10 +81,13 @@ def main(argv: list[str] | None = None) -> int:
     llm = crea_llm(cfg, env)
     agente = crea_agente(llm)
     candidato = cfg["candidato"]
+    lettera = cfg["cover_letter"]
     contesto = Contesto(annunci={a.id: a for a in nuovi}, llm_estrazione=llm, llm_valutazione=llm,
                         max_caratteri=cfg["llm"]["max_description_chars"],
                         cv=leggi_cv(CARTELLA / candidato["cv_completo"]), candidato=candidato,
-                        filtri=cfg["filters"], scoring=cfg["scoring"])
+                        filtri=cfg["filters"], scoring=cfg["scoring"], llm_lettera=llm, lettera=lettera,
+                        esempi=leggi_esempi(CARTELLA / lettera["esempi"]),
+                        cartella_lettere=CARTELLA / lettera["cartella"])
     tracce = LogTracce(logging.getLogger("tracce"))
 
     riusciti = 0
@@ -117,15 +121,23 @@ def main(argv: list[str] | None = None) -> int:
             log.info("--- VALUTAZIONE ---\n%s\nscore modello %d + bonus %d (zona %s) = score %d",
                      _json(p.valutazione.model_dump()), p.valutazione.score, p.bonus, p.zona, p.score)
             valutati.append((a, esito))
+            if esito.lettera is not None:
+                log.info("--- COVER LETTER (%s) → %s ---\n%s", esito.lettera.lingua, esito.lettera.percorso,
+                         esito.lettera.testo)
+            elif p.score >= lettera["soglia_score"]:
+                log.warning("--- NESSUNA COVER LETTER per %s: sopra la soglia ma non scritta ---", a.id)
 
     log.info("=" * 100)
     log.info("Annunci valutati, per score:")
     for a, esito in sorted(valutati, key=lambda v: v[1].punteggio.score, reverse=True):
-        log.info("  %3d  %s — %s (%s)", esito.punteggio.score, a.titolo, a.azienda, a.localita)
+        segno = "  lettera" if esito.lettera is not None else ""
+        log.info("  %3d  %s — %s (%s)%s", esito.punteggio.score, a.titolo, a.azienda, a.localita, segno)
     scartati = sum(1 for es in contesto.esiti.values() if es.motivo_scarto)
-    log.info("Fine: %d estrazioni su %d annunci; %d scartati dai filtri, %d valutati",
-             riusciti, len(nuovi), scartati, len(valutati))
-    print(f"Fatto: {riusciti}/{len(nuovi)} estrazioni, {scartati} scartati, {len(valutati)} valutati — {file_log}")
+    lettere = sum(1 for _, es in valutati if es.lettera is not None)
+    log.info("Fine: %d estrazioni su %d annunci; %d scartati dai filtri, %d valutati, %d cover letter",
+             riusciti, len(nuovi), scartati, len(valutati), lettere)
+    print(f"Fatto: {riusciti}/{len(nuovi)} estrazioni, {scartati} scartati, {len(valutati)} valutati, "
+          f"{lettere} cover letter — {file_log}")
     return 0
 
 
