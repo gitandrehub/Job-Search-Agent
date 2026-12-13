@@ -11,6 +11,8 @@ brainstorming → piano approvato → esecuzione, un task alla volta, un commit 
 | 02 | [Agente LangGraph ed estrazione dall'annuncio](piano-02.md) | in corso |
 | 03 | [Filtri dopo l'estrazione e scoring dell'annuncio](piano-03.md) | in corso |
 | 05 | [Cover letter](piano-05.md) | in corso |
+| 06 | [Pagina Notion, coda e grafo fisso](piano-06.md) | in corso |
+| 07 | [Pulizia di agente/ e scraping/](piano-07.md) | concluso |
 
 Stati: `bozza` · `approvato` · `in corso` · `concluso`.
 

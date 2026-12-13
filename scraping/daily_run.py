@@ -1,4 +1,12 @@
-"""Un'esecuzione completa del passo 1: dagli annunci trovati al file del giorno."""
+"""L'esecuzione completa del passo 1, una volta al giorno.
+
+Cosa fa: cerca su Indeed, Glassdoor e LinkedIn, toglie i duplicati, applica il pre-filtro, segna i già visti con
+`seen.json`, scarica la descrizione LinkedIn solo per gli annunci nuovi e li passa alla coda appena l'hanno; alla fine
+scrive il file del giorno e quello degli scartati.
+
+A cosa serve: Indeed e Glassdoor vengono prima di LinkedIn, così fra i duplicati resta la copia che ha già la
+descrizione; le pagine LinkedIn, lente, si aprono solo quando servono.
+"""
 
 from __future__ import annotations
 
@@ -9,14 +17,13 @@ from dataclasses import asdict
 from datetime import date
 from pathlib import Path
 
-from scraping.annuncio import Annuncio, chiave
-from scraping.filtri import motivo_scarto
+from scraping.job_posting import Annuncio, chiave
+from scraping.pre_filters import motivo_scarto
 
 log = logging.getLogger(__name__)
 
 
 def deduplica(annunci: list[Annuncio]) -> list[Annuncio]:
-    """Tiene il primo annuncio per ogni chiave: l'ordine della lista decide quale copia resta."""
     unici: dict[str, Annuncio] = {}
     for a in annunci:
         unici.setdefault(chiave(a.titolo, a.azienda), a)
@@ -24,20 +31,17 @@ def deduplica(annunci: list[Annuncio]) -> list[Annuncio]:
 
 
 def scrivi_json(elementi: list[dict], percorso: Path) -> None:
-    """Scrive (o sovrascrive) un file JSON leggibile, con gli accenti così come sono."""
     percorso.parent.mkdir(parents=True, exist_ok=True)
     percorso.write_text(json.dumps(elementi, ensure_ascii=False, indent=2), encoding="utf-8")
 
 
 def leggi_seen(percorso: Path) -> dict[str, str]:
-    """Chiave → id dell'annuncio la prima volta che è stato visto; vuoto se il file non c'è ancora."""
     if not percorso.exists():
         return {}
     return json.loads(percorso.read_text(encoding="utf-8"))
 
 
 def aggiorna_seen(nuovi: dict[str, str], percorso: Path) -> None:
-    """Aggiunge le chiavi nuove. L'id di una chiave già presente non cambia mai: è quello della pagina Notion."""
     seen = leggi_seen(percorso)
     for k, id_ in nuovi.items():
         seen.setdefault(k, id_)
@@ -52,13 +56,8 @@ def esegui(
     filtri: dict,
     cartella_dati: Path,
     giorno: date,
+    pubblica: Callable[[Annuncio], object] | None = None,
 ) -> Path:
-    """Cerca, toglie i duplicati, filtra, segna i già visti, scarica le descrizioni LinkedIn e scrive i file.
-
-    Indeed e Glassdoor vengono prima di LinkedIn, così fra i duplicati resta la copia che ha già la descrizione.
-    La pagina LinkedIn si apre solo per gli annunci nuovi che passano il pre-filtro: un già visto non va
-    all'LLM, quindi la sua descrizione non serve. Restituisce il percorso del file del giorno.
-    """
     trovati = cerca_altri() + cerca_li()
     unici = deduplica(trovati)
     percorso_seen = cartella_dati / "seen.json"
@@ -84,6 +83,8 @@ def esegui(
             continue
         tenuti.append(a)
         nuovi[k] = a.id
+        if pubblica is not None:
+            pubblica(a)
 
     nome = f"{giorno.isoformat()}.json"
     percorso = cartella_dati / "annunci" / nome

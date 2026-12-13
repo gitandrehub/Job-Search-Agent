@@ -1,4 +1,10 @@
-"""Il CV completo come lo legge il modello: il file YAML master senza contatti e link."""
+"""Lettura del CV completo per il modello.
+
+Cosa fa: legge il CV master in YAML, toglie la sezione `contatti` e ogni campo `link`, e si ferma con un errore se nel
+testo resta un URL o un'email.
+
+A cosa serve: il CV arriva all'API dell'LLM senza telefono, email e link.
+"""
 
 from __future__ import annotations
 
@@ -8,12 +14,10 @@ from typing import Any
 
 import yaml
 
-# Quello che non deve mai arrivare all'API: se resta qualcosa che gli somiglia, meglio fermarsi che mandarlo.
 DATI_PERSONALI = re.compile(r"https?://|www\.|[\w.+-]+@[\w-]+\.\w+")
 
 
 def _senza_link(dati: Any) -> Any:
-    """Toglie le chiavi `link` a ogni livello (progetti, pubblicazioni…)."""
     if isinstance(dati, dict):
         return {k: _senza_link(v) for k, v in dati.items() if k != "link"}
     if isinstance(dati, list):
@@ -22,11 +26,6 @@ def _senza_link(dati: Any) -> Any:
 
 
 def leggi_cv(percorso: Path) -> str:
-    """Il CV completo in testo YAML, senza la sezione `contatti` e senza i campi `link`.
-
-    Le regole di CLAUDE.md vogliono il CV all'LLM senza telefono, email e link: oltre a togliere le chiavi note,
-    il testo finale si controlla con una regex e, se contiene ancora un URL o un'email, si solleva un errore.
-    """
     dati = yaml.safe_load(percorso.read_text(encoding="utf-8")) or {}
     dati.pop("contatti", None)
     testo = yaml.safe_dump(_senza_link(dati), allow_unicode=True, sort_keys=False, width=120)

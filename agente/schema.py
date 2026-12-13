@@ -1,20 +1,25 @@
-"""Cosa si estrae da un annuncio (passo 2a) e i controlli che il codice fa sulla risposta del modello.
+"""Modelli Pydantic: cosa si estrae da un annuncio, la valutazione e lo stato del grafo.
 
-L'ordine dei campi conta: il modello scrive da sinistra a destra, quindi prima riporta la frase dell'annuncio
-(`*_testo`) e solo dopo decide il valore che ne deriva. Le `description` arrivano al modello insieme allo schema:
-sono le regole del vecchio prompt.
+Cosa fa: definisce `Estrazione` (passo 2a), `Valutazione` e `Punteggio` (passo 3), `Lettera` (passo 5),
+`PaginaNotion` (passo 6) e lo `Stato` che passa da un nodo all'altro; `TIPI_CHECKPOINT` elenca i tipi che il
+checkpoint può ricreare.
+
+A cosa serve: la risposta del modello si valida qui, nel codice (es. una RAL minima più alta della massima si
+rifiuta). Le `description` dei campi arrivano al modello come regole; l'ordine dei campi conta, perché il modello
+prima riporta la frase dell'annuncio (`*_testo`) e poi decide il valore.
 """
 
 from __future__ import annotations
 
+from pathlib import Path
 from typing import Literal
 
 from pydantic import BaseModel, Field, model_validator
 
+from scraping.job_posting import Annuncio
+
 
 class Estrazione(BaseModel):
-    """Dati di un annuncio di lavoro, estratti solo da quello che l'annuncio scrive."""
-
     lingua_annuncio: Literal["Italiano", "Inglese", "Tedesco", "Francese", "Altro"] = Field(
         description="Lingua in cui è scritto l'annuncio.")
     mansioni: str = Field(
@@ -71,7 +76,6 @@ class Estrazione(BaseModel):
 
     @model_validator(mode="after")
     def _ral_in_ordine(self) -> Estrazione:
-        """Un minimo più alto del massimo è un errore di lettura: meglio rifare la chiamata che salvarlo."""
         if (self.ral_min_annua_eur is not None and self.ral_max_annua_eur is not None
                 and self.ral_min_annua_eur > self.ral_max_annua_eur):
             raise ValueError("ral_min_annua_eur è più alta di ral_max_annua_eur")
@@ -79,8 +83,6 @@ class Estrazione(BaseModel):
 
 
 class Valutazione(BaseModel):
-    """Quanto l'annuncio è adatto al candidato (passo 3). Prima i motivi, poi lo score che ne deriva."""
-
     perche: str = Field(
         description="Max 25 parole: i punti concreti del CV che corrispondono alle mansioni e quanto il ruolo è "
                     "vicino agli interessi del candidato.")
@@ -93,3 +95,38 @@ class Valutazione(BaseModel):
                     "90+ match quasi perfetto per un junior; 70-89 buono; 50-69 parziale; <50 poco adatto. "
                     "Penalizza molto se chiede più esperienza di quella del candidato o competenze obbligatorie "
                     "che non ha.")
+
+
+class Punteggio(BaseModel):
+    valutazione: Valutazione
+    zona: str
+    bonus: int
+    score: int
+
+
+class Lettera(BaseModel):
+    testo: str
+    lingua: str
+    percorso: Path
+
+
+class PaginaNotion(BaseModel):
+    id: str
+    url: str
+    con_lettera: bool
+
+
+class Stato(BaseModel):
+    annuncio: Annuncio
+    estrazione: Estrazione | None = None
+    motivo_scarto: str | None = None
+    punteggio: Punteggio | None = None
+    lettera: Lettera | None = None
+    problemi_lettera: list[str] = Field(default_factory=list)
+    pagina: PaginaNotion | None = None
+    pagina_gia_presente: str | None = None
+
+
+TIPI_CHECKPOINT = [("agente.schema", nome) for nome in
+                   ("Estrazione", "Valutazione", "Punteggio", "Lettera", "PaginaNotion", "Stato")] + \
+                  [("scraping.job_posting", "Annuncio")]

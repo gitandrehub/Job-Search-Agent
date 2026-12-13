@@ -1,6 +1,10 @@
-"""Regole deterministiche dopo l'estrazione: filtri di scarto (il vecchio `post_filter`), zona e bonus sullo score.
+"""Regole deterministiche dopo l'estrazione (passi 2a e 3).
 
-`filtri` è la sezione `filters` di config.yaml, `scoring` la sezione `scoring`.
+Cosa fa: decide se scartare l'annuncio (lingua, AI assente, anni di esperienza, seniority, contratto, RAL, non remoto e
+fuori zona), calcola la zona (Ticino/Como, Svizzera, Remoto, Italia) e i bonus sullo score da config.yaml.
+
+A cosa serve: queste decisioni le prende il codice, non il modello. Un contratto di stage o apprendistato si crede solo
+se la parola è davvero nell'annuncio, perché a volte il modello lo inventa.
 """
 
 from __future__ import annotations
@@ -8,14 +12,12 @@ from __future__ import annotations
 import re
 
 from agente.schema import Estrazione
-from scraping.annuncio import Annuncio
+from scraping.job_posting import Annuncio
 
-# Il modello a volte inventa il contratto: lo si crede solo se la parola è nell'annuncio.
 PAROLE_CONTRATTO = {"apprendistato": r"apprendist", "stage": r"\bstage\b|stagist|tirocin|internship"}
 
 
 def contratto_nel_testo(annuncio: Annuncio, contratto: str) -> bool:
-    """Vero se il contratto è scritto nel titolo o nella descrizione (o se non c'è una parola da cercare)."""
     pattern = PAROLE_CONTRATTO.get(contratto)
     testo = f"{annuncio.titolo}\n{annuncio.descrizione or ''}"
     return pattern is None or re.search(pattern, testo, re.I) is not None
@@ -27,19 +29,17 @@ def localita_ammessa(annuncio: Annuncio, filtri: dict) -> bool:
 
 
 def motivo_scarto_estrazione(annuncio: Annuncio, e: Estrazione, filtri: dict) -> str | None:
-    """Perché l'annuncio va scartato dopo l'estrazione, o None se passa al passo 3."""
-    if e.lingua_annuncio in filtri["lingue_escluse"]:   # il candidato non si candida in queste lingue
+    if e.lingua_annuncio in filtri["lingue_escluse"]:
         return f"annuncio in {e.lingua_annuncio.lower()}"
     if e.pertinenza_ai == "assente":
         return "non legato all'AI"
     anni = e.anni_esperienza_min
     if anni is not None and anni > filtri["max_years_required"]:
         return f"esperienza richiesta {anni}+ anni"
-    if anni is None and e.seniority == "senior":   # gli anni espliciti contano più della stima
+    if anni is None and e.seniority == "senior":
         return "seniority senior"
     if e.tipo_contratto in filtri["contract_exclude"] and contratto_nel_testo(annuncio, e.tipo_contratto):
         return f"contratto: {e.tipo_contratto}"
-    # un range che arriva al minimo (es. 27-30K con minimo 28K) va bene: conta il massimo
     ral = e.ral_max_annua_eur or e.ral_min_annua_eur
     if ral is not None and 0 < ral < filtri["min_ral_eur"]:
         return f"RAL fino a {ral} < {filtri['min_ral_eur']}"
@@ -49,13 +49,11 @@ def motivo_scarto_estrazione(annuncio: Annuncio, e: Estrazione, filtri: dict) ->
 
 
 def in_svizzera(annuncio: Annuncio, scoring: dict) -> bool:
-    """Dalle `swiss_words` nella località, non dalla zona: "Ticino/Como" comprende Como, che è in Italia."""
     localita = annuncio.localita.lower()
     return any(parola in localita for parola in scoring["swiss_words"])
 
 
 def zona(annuncio: Annuncio, e: Estrazione, filtri: dict, scoring: dict) -> str:
-    """"Ticino/Como", "Svizzera", "Remoto" (remoto e fuori dalle zone ammesse) o "Italia": la chiave di `zone_bonus`."""
     localita = annuncio.localita.lower()
     if any(parola in localita for parola in scoring["priority_zone_words"]):
         return "Ticino/Como"
@@ -67,7 +65,6 @@ def zona(annuncio: Annuncio, e: Estrazione, filtri: dict, scoring: dict) -> str:
 
 
 def bonus(annuncio: Annuncio, e: Estrazione, zona_annuncio: str, scoring: dict) -> int:
-    """I bonus di config.yaml, sommati: zona e, solo in Svizzera, lingua dell'annuncio."""
     punti = scoring.get("zone_bonus", {}).get(zona_annuncio, 0)
     if in_svizzera(annuncio, scoring):
         punti += scoring.get("swiss_language_bonus", {}).get(e.lingua_annuncio, 0)

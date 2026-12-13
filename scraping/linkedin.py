@@ -1,4 +1,13 @@
-"""Ricerca su LinkedIn: dalla ricerca arrivano titolo, azienda, località e id, ma non la descrizione."""
+"""Ricerca su LinkedIn con JobSpy e download delle descrizioni.
+
+Cosa fa: una ricerca per zona di config.yaml, con i filtri tempo pieno e remoto che JobSpy non passa; se LinkedIn
+limita le richieste (429) aspetta e riprende dalla pagina dove si era fermato. Dalla ricerca non arriva la
+descrizione: `scarica_descrizione` apre la pagina dell'annuncio, con una pausa casuale prima di ogni pagina.
+
+A cosa serve: dà a `daily_run.py` gli annunci LinkedIn. Usa due metodi interni di JobSpy 1.4.1 (`_search_params`,
+`_fetch_details`): un aggiornamento della libreria può romperli. `_fetch_details` usa la sessione aperta da una
+ricerca fatta prima con lo stesso scraper.
+"""
 
 from __future__ import annotations
 
@@ -10,7 +19,7 @@ from collections.abc import Callable
 from jobspy.linkedin import LinkedIn
 from jobspy.model import ScraperInput
 
-from scraping.annuncio import Annuncio
+from scraping.job_posting import Annuncio
 
 log = logging.getLogger(__name__)
 
@@ -18,11 +27,6 @@ TENTATIVI_429 = 4
 
 
 class RicercaLinkedIn(LinkedIn):
-    """Scraper LinkedIn di JobSpy con i filtri che JobSpy non passa (tempo pieno, remoto).
-
-    `_search_params` è un metodo interno di JobSpy (1.4.1): un aggiornamento della libreria può romperlo.
-    """
-
     def __init__(self) -> None:
         super().__init__()
         self.extra_params: dict[str, str] = {}
@@ -37,11 +41,6 @@ def cerca_linkedin(
     scraper: RicercaLinkedIn,
     dormi: Callable[[float], None] = time.sleep,
 ) -> list[Annuncio]:
-    """Una ricerca per zona di `cfg["linkedin"]["searches"]`; gli annunci escono con `descrizione=None`.
-
-    Se LinkedIn limita le richieste (429) aspetta e riprende dalla pagina dove si era fermato (offset), fino a
-    `TENTATIVI_429` volte. Un altro errore chiude quella ricerca e si passa alla successiva.
-    """
     li = cfg["linkedin"]
     visti: set[str] = set()
     annunci: list[Annuncio] = []
@@ -53,7 +52,7 @@ def cerca_linkedin(
         scraper.extra_params = extra
         trovati: list = []
         for tentativo in range(1, TENTATIVI_429 + 1):
-            scraper.error = None   # JobSpy non lo azzera da solo tra una chiamata e l'altra
+            scraper.error = None
             trovati += scraper.scrape(ScraperInput(
                 site_name="linkedin", search_term=li["keywords"], location=s["location"],
                 distance=s.get("distance"), hours_old=ore, offset=len(trovati),
@@ -90,13 +89,6 @@ def scarica_descrizione(
     tentativi: int,
     dormi: Callable[[float], None] = time.sleep,
 ) -> bool:
-    """Apre la pagina LinkedIn dell'annuncio e ne scrive la descrizione in `annuncio.descrizione`.
-
-    Prima di ogni pagina aspetta una pausa casuale in `pausa`, più 30 s per ogni tentativo già fallito: è l'unico
-    punto in cui si aprono pagine LinkedIn, quindi qui si decide il ritmo delle richieste.
-    `_fetch_details` è un metodo interno di JobSpy (1.4.1) e usa la sessione aperta da `scrape()`: va chiamato
-    dopo almeno una ricerca con lo stesso scraper. Restituisce False se dopo `tentativi` la descrizione è vuota.
-    """
     id_linkedin = annuncio.id.removeprefix("li-")
     for tentativo in range(tentativi):
         dormi(random.uniform(*pausa) + tentativo * 30)

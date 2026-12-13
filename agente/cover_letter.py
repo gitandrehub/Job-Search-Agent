@@ -1,6 +1,12 @@
-"""Passo 5, cover letter: le parti che non chiamano il modello (esempi, lingua, nome del file).
+"""Cover letter (passo 5): tutto quello che non chiama il modello.
 
-La lettera è apertura fissa (da config.yaml) + seconda parte scritta dal modello; il tool è in `agente/tools.py`.
+Cosa fa: costruisce il prompt (ruolo, regole, candidato, CV, esempi), legge le lettere d'esempio, sceglie la lingua
+(italiano solo per gli annunci in italiano, altrimenti inglese), dà il nome al file e controlla il testo scritto dal
+modello: lunghezza, parole vietate, trattino lungo, apertura ripetuta, numeri che non sono né nell'annuncio né nel CV.
+
+A cosa serve: la lettera è un'apertura fissa (da config.yaml) più una parte scritta dal modello; il nodo `lettera` di
+`nodes.py` la salva solo se questi controlli passano, così non contiene risultati inventati. La parte fissa del prompt
+è uguale per tutti gli annunci, quindi DeepSeek la tiene in cache.
 """
 
 from __future__ import annotations
@@ -12,13 +18,8 @@ from langchain_core.messages import BaseMessage, HumanMessage, SystemMessage
 
 from agente.schema import Estrazione
 
-MAX_NOME = 120   # caratteri del nome senza ".txt": resta lontano dal limite dei percorsi di Windows
+MAX_NOME = 120
 
-# Parte fissa del prompt (ruolo, regole, candidato, CV, esempi): uguale per tutti gli annunci, quindi in cache su
-# DeepSeek. Il ruolo descrive chi è il candidato invece di elencare frasi da usare o evitare: le prove del task 5 del
-# piano 05 hanno mostrato che gli elenchi si inseguono all'infinito. Restano nel prompt solo le poche frasi che
-# l'utente non vuole; le parole gonfiate stanno nei controlli (`parole_vietate`). I segnaposto si sostituiscono con
-# replace: esempi e CV possono contenere graffe.
 PROMPT_LETTERA = """Sei il candidato descritto in <candidato> e in <cv>: un ingegnere junior, laureato da poco, che lavora da circa
 un anno. Ti stai candidando a un annuncio e scrivi di tuo pugno un pezzo della tua cover letter.
 
@@ -67,30 +68,25 @@ Gli interessano soprattutto: {interessi_alti}.
 
 
 def leggi_esempi(percorso: Path) -> list[str]:
-    """Le lettere d'esempio del candidato, separate nel file da righe di soli trattini."""
     testo = percorso.read_text(encoding="utf-8")
     return [parte.strip() for parte in re.split(r"(?m)^-{3,}\s*$", testo) if parte.strip()]
 
 
 def lingua_lettera(e: Estrazione) -> str:
-    """Italiano solo per gli annunci in italiano, altrimenti inglese (tedesco e francese sono già scartati)."""
     return "Italiano" if e.lingua_annuncio == "Italiano" else "Inglese"
 
 
 def _pulisci(parte: str) -> str:
-    """Caratteri non validi su Windows e spazi diventano "-", senza "-" ripetuti né ai bordi."""
     parte = re.sub(r'[<>:"/\\|?*\x00-\x1f\s]+', "-", parte)
     return re.sub(r"-{2,}", "-", parte).strip("-.") or "senza-nome"
 
 
 def nome_file(azienda: str, titolo: str) -> str:
-    """`<azienda>_<posizione>.txt`, valido su Windows e lungo al massimo `MAX_NOME` caratteri più l'estensione."""
     nome = f"{_pulisci(azienda)}_{_pulisci(titolo)}"[:MAX_NOME].rstrip("-._")
     return f"{nome}.txt"
 
 
 def prompt_lettera(esempi: list[str], candidato: dict, cv: str, max_parole: int) -> str:
-    """La parte fissa del prompt: dipende solo da esempi, CV e config, non dall'annuncio."""
     blocchi = "\n".join(f"<esempio>\n{e}\n</esempio>" for e in esempi)
     return (PROMPT_LETTERA
             .replace("{max_parole}", str(max_parole))
@@ -102,28 +98,16 @@ def prompt_lettera(esempi: list[str], candidato: dict, cv: str, max_parole: int)
 
 def messaggi_lettera(testo_annuncio: str, e: Estrazione, lingua: str, apertura: str, esempi: list[str],
                      candidato: dict, cv: str, max_parole: int) -> list[BaseMessage]:
-    """Sistema fisso (in cache) e messaggio con lingua, apertura, annuncio, mansioni e seniority.
-
-    `testo_annuncio` è quello di `tools.testo_annuncio`, lo stesso dei passi 2a e 3; `cv` è quello di `leggi_cv`,
-    senza contatti e link. Niente `cosa_manca` né anni richiesti: la lettera non deve parlare di requisiti mancanti.
-    """
     utente = (f"<lingua>{lingua}</lingua>\n<apertura>\n{apertura}\n</apertura>\n{testo_annuncio}\n"
               f"<dati>\nMansioni: {e.mansioni}\nSeniority richiesta: {e.seniority}\n</dati>")
     return [SystemMessage(prompt_lettera(esempi, candidato, cv, max_parole)), HumanMessage(utente)]
 
 
 def _normalizza(testo: str) -> str:
-    """Minuscolo, apostrofi tipografici come quelli dritti, spazi singoli: per confronti che non badano alla forma."""
     return re.sub(r"\s+", " ", testo.replace("\u2019", "'").lower()).strip()
 
 
 def problemi_lettera(testo: str, fonti: str, apertura: str, cfg: dict) -> list[str]:
-    """Cosa non va nella parte scritta dal modello; lista vuota se si può salvare.
-
-    `fonti` è il testo dell'annuncio più il CV, `cfg` la sezione `cover_letter` di config.yaml. Il controllo sui
-    numeri impedisce i risultati inventati: ogni numero deve venire dall'annuncio o dal CV. Progetti e competenze
-    citati a parole non si controllano qui.
-    """
     if not testo.strip():
         return ["il testo è vuoto"]
     problemi: list[str] = []
@@ -136,7 +120,6 @@ def problemi_lettera(testo: str, fonti: str, apertura: str, cfg: dict) -> list[s
         problemi.append('contiene il trattino lungo "\u2014"')
     saluto, _, resto = apertura.partition("\n")
     saluto = _normalizza(saluto).rstrip(",")
-    # frasi di almeno 5 parole: quelle corte possono coincidere per caso
     frasi = [f for f in re.split(r"(?<=[.!?])\s+", resto) if len(f.split()) >= 5]
     if (saluto and normale.startswith(saluto)) or any(_normalizza(f) in normale for f in frasi):
         problemi.append("ripete l'apertura, che c'è già")

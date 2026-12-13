@@ -2,6 +2,8 @@ python-jobspy
 pyyaml
 schedule  # scheduler in-process per il lancio giornaliero
 pytest
-langchain  # create_agent, @tool, callback; porta langgraph, langchain-core, langsmith, pydantic
+langgraph  # grafo fisso: stato, nodi, archi condizionali; porta langchain-core e pydantic
 langchain-deepseek  # modello DeepSeek per LangChain
 python-dotenv  # legge il file .env
+requests  # API REST di Notion (passo 6); già portato da JobSpy, ora usato direttamente
+langgraph-checkpoint-sqlite  # checkpoint del grafo su SQLite: ripresa dal nodo fallito anche dopo un riavvio

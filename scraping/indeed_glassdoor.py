@@ -1,4 +1,10 @@
-"""Ricerca su Indeed e Glassdoor: la descrizione arriva già con la ricerca."""
+"""Ricerca su Indeed e Glassdoor con JobSpy.
+
+Cosa fa: una ricerca per sito e per zona di config.yaml; la descrizione arriva già con la ricerca. Un sito che va in
+errore non ferma gli altri.
+
+A cosa serve: dà a `daily_run.py` gli annunci di questi due siti.
+"""
 
 from __future__ import annotations
 
@@ -10,7 +16,7 @@ from collections.abc import Callable
 import pandas as pd
 from jobspy import scrape_jobs
 
-from scraping.annuncio import Annuncio
+from scraping.job_posting import Annuncio
 
 log = logging.getLogger(__name__)
 
@@ -18,12 +24,10 @@ NOMI_SITI = {"indeed": "Indeed", "glassdoor": "Glassdoor"}
 
 
 def _testo(valore: object) -> str:
-    """Le celle vuote del DataFrame di JobSpy sono None o NaN: nel JSON diventano stringa vuota."""
     return valore if isinstance(valore, str) else ""
 
 
 def _data(valore: object) -> str | None:
-    """Data in formato ISO, None se manca (NaN e NaT non sono JSON valido)."""
     if valore is None or not hasattr(valore, "isoformat") or pd.isna(valore):
         return None
     return valore.isoformat()
@@ -35,11 +39,6 @@ def cerca_altri_siti(
     scrape: Callable[..., pd.DataFrame] = scrape_jobs,
     dormi: Callable[[float], None] = time.sleep,
 ) -> list[Annuncio]:
-    """Una chiamata a JobSpy per ogni sito e ricerca di `cfg["other_sites"]`.
-
-    Se un sito o una ricerca va in errore si passa alla successiva: un sito che non risponde non ferma gli altri.
-    `scrape` e `dormi` sono argomenti per poterli sostituire nei test.
-    """
     o = cfg.get("other_sites") or {}
     parole = o.get("keywords") or cfg["linkedin"]["keywords"]
     tempo_pieno = bool(cfg["linkedin"].get("full_time_only"))
