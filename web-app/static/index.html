@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Job Search — agente</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <symbol id="i-lettera" viewBox="0 0 16 16"><rect x="1.5" y="3" width="13" height="10" rx="2" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M2 4.5l6 4.2 6-4.2" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></symbol>
+    <symbol id="i-esterno" viewBox="0 0 16 16"><path d="M6.5 3H4a1 1 0 00-1 1v8a1 1 0 001 1h8a1 1 0 001-1V9.5M9.5 2.5H13.5V6.5M13 3L7.5 8.5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-chiudi" viewBox="0 0 16 16"><path d="M4 4l8 8M12 4l-8 8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></symbol>
+    <symbol id="i-chevron" viewBox="0 0 16 16"><path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  </svg>
+
+  <header class="toolbar">
+    <h1>Job Search</h1>
+    <label class="nascosto" for="giorno">Giorno</label>
+    <select id="giorno" class="giorno"></select>
+    <p class="aggiornato" id="aggiornato"><span class="punto"></span><span class="testo">Caricamento…</span></p>
+  </header>
+
+  <div class="layout" id="layout">
+    <main class="elenco">
+      <section class="riepilogo" id="riepilogo" aria-label="Riepilogo del giorno"></section>
+      <div id="gruppi"></div>
+    </main>
+
+    <aside class="pannello" id="pannello" aria-label="Dettaglio dell'annuncio">
+      <div class="pannello-testa">
+        <button class="chiudi" id="chiudi" aria-label="Chiudi il dettaglio"><svg class="icona"><use href="#i-chiudi"/></svg></button>
+      </div>
+      <div class="pannello-corpo" id="dettaglio"></div>
+    </aside>
+  </div>
+</body>
+</html>

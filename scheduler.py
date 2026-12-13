@@ -7,15 +7,18 @@ annuncio a testa, e li fanno passare per il grafo (`agente/graph.py`). Alla part
 Uso:
     python scheduler.py          # resta acceso e lancia la ricerca ogni giorno all'orario di config.yaml
     python scheduler.py --ora    # una ricerca subito, si finisce la coda, poi esce
+    python scheduler.py --app    # come il primo, in più accende la UI (web-app/) e la apre nel browser; va anche con --ora
 """
 
 from __future__ import annotations
 
 import argparse
+import importlib.util
 import logging
 import sys
 import threading
 import time
+import webbrowser
 from collections.abc import Callable
 from datetime import date
 from pathlib import Path
@@ -102,6 +105,31 @@ def avvia_agenti(cfg: dict, coda: Coda, basta: threading.Event) -> list[threadin
     return avvia_lavoratori(k, coda, fabbrica, basta, cfg["coda"]["attesa_s"])
 
 
+def avvia_app(cfg: dict, apri: Callable[[str], object] = webbrowser.open) -> str | None:
+    """Accende il server della UI in un thread suo e apre la pagina; l'indirizzo, o None se la porta è occupata.
+
+    `web-app/` ha il trattino e non si importa come pacchetto: si carica `server.py`, che importa `dati.py` dalla sua
+    cartella. Con la porta occupata (per esempio `python web-app/server.py` già acceso) lo scheduler va avanti lo
+    stesso: la UI non deve fermare la ricerca.
+    """
+    cartella = CARTELLA / "web-app"
+    if str(cartella) not in sys.path:
+        sys.path.insert(0, str(cartella))
+    spec = importlib.util.spec_from_file_location("web_app_server", cartella / "server.py")
+    modulo = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(modulo)
+    try:
+        server = modulo.crea_server(cfg)
+    except OSError as e:
+        log.warning("UI non avviata, porta %s non disponibile: %s", cfg["web_app"]["porta"], e)
+        return None
+    threading.Thread(target=server.serve_forever, name="web-app", daemon=True).start()
+    url = f"http://127.0.0.1:{server.server_address[1]}"
+    log.info("UI su %s", url)
+    apri(url)
+    return url
+
+
 def esecuzione_protetta(lavoro: Callable[[], object]) -> None:
     """Esegue `lavoro`; un'eccezione finisce nel log e non arriva al ciclo di `schedule`, che resta acceso."""
     try:
@@ -120,12 +148,15 @@ def main(argv: list[str] | None = None) -> int:
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--ora", action="store_true", help="una ricerca subito, si finisce la coda, poi esce")
+    parser.add_argument("--app", action="store_true", help="accende la UI (web-app/) e la apre nel browser")
     args = parser.parse_args(argv)
 
     cfg = carica_config(CARTELLA / "config.yaml")
     cartella_dati = CARTELLA / cfg["scraping"]["cartella_dati"]
     configura_log(cartella_dati)
     coda = Coda(cartella_dati / cfg["coda"]["file"])
+    if args.app:
+        avvia_app(cfg)
     if interrotti := coda.riprendi_interrotti():
         log.info("%d annunci rimasti a metà dall'ultima volta: tornano in coda", interrotti)
     riprova_errori(cfg, coda)

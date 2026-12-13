@@ -13,6 +13,7 @@ brainstorming → piano approvato → esecuzione, un task alla volta, un commit 
 | 05 | [Cover letter](piano-05.md) | in corso |
 | 06 | [Pagina Notion, coda e grafo fisso](piano-06.md) | in corso |
 | 07 | [Pulizia di agente/ e scraping/](piano-07.md) | concluso |
+| 08 | [UI web per seguire l'agente](piano-08.md) | in corso |
 
 Stati: `bozza` · `approvato` · `in corso` · `concluso`.
 
