@@ -60,9 +60,9 @@ requirements.txt         + langchain, langchain-deepseek, python-dotenv
 - **`create_agent` di LangChain v1** — è il metodo consigliato oggi per costruire agenti (sostituisce
   `create_react_agent` di LangGraph) e gira su LangGraph. I Deep Agents (`deepagents`) aggiungono pianificazione,
   filesystem e sotto-agenti: troppo per passi fissi.
-- **Tool anche se il processo è sequenziale** — scelta dell'utente: i passi diventano tool chiamati dall'agente
+- **Tool anche se il processo è sequenziale** — i passi diventano tool chiamati dall'agente
   seguendo il system prompt.
-- **Tutti i tool in `agente/tools.py`**, importati in `agente/agente.py` e dati a `create_agent` — scelta dell'utente.
+- **Tutti i tool in `agente/tools.py`**, importati in `agente/agente.py` e dati a `create_agent`
 - **Il tool riceve l'`id` e fa una sua chiamata al modello con output strutturato** (opzione A) — l'agente non
   ricopia la descrizione negli argomenti (la paga una volta, non può alterarla); il tool si testa con un modello finto.
 - **Schema Pydantic `Estrazione`** — campi del vecchio `SCHEMA` fino alla RAL più `benefit`, nello stesso ordine
@@ -71,18 +71,16 @@ requirements.txt         + langchain, langchain-deepseek, python-dotenv
 - **Validatori nel codice** — `anni_esperienza_min` tra 0 e 30, RAL positive, `ral_min_annua_eur` ≤
   `ral_max_annua_eur`; se falliscono, una nuova chiamata, poi errore.
 - **Stesso modello per agente ed estrazione**, dalla sezione `llm` esistente — un solo punto da cambiare.
-  *(proposta)*
 - **Annunci passati all'agente come contesto di esecuzione** (`context_schema` di `create_agent`, letto dal tool) e
   risultato restituito come artifact del tool — il codice prende l'`Estrazione` validata senza rileggere il testo
-  dell'agente. *(proposta; le API si verificano nel `.venv` al task 1)*
+  dell'agente. *(le API si verificano nel `.venv` al task 1)*
 - **Un'esecuzione dell'agente per annuncio** — messaggi separati, un errore non tocca gli altri annunci.
-  *(proposta)*
 - **LangSmith configurato ma spento** — 5k tracce gratis: `langsmith.tracing: false` in `config.yaml`.
 - **Log delle tracce con un callback di LangChain** — stesso punto in cui si aggancia LangSmith, nessuna dipendenza
-  in più. *(proposta)*
+  in più.
 - **Pulizia della descrizione** — si riprende `clean_description` del vecchio script e `max_description_chars`
   di `config.yaml`.
-- **Commit unico a fine piano** — scelta dell'utente per questo piano (task semplici), al posto di un commit per task:
+- **Commit unico a fine piano** — per questo piano (task semplici), al posto di un commit per task:
   `piano 2: agente ed estrazione dall'annuncio (2a)`.
 
 Dipendenze:
@@ -111,7 +109,7 @@ Non previsto: il piano non confronta né valuta niente. La qualità delle estraz
 
 ## Task
 
-Un solo commit a fine piano (scelta dell'utente). Le caselle si spuntano a ogni task verificato.
+Un solo commit a fine piano. Le caselle si spuntano a ogni task verificato.
 
 Casi delicati da controllare in revisione: RAL minima più alta della massima (task 2); risposta non valida al primo
 tentativo e valida al secondo (task 3); `id` non presente fra gli annunci (task 3); agente che non chiama il tool

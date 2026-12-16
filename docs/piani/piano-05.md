@@ -81,36 +81,35 @@ config.yaml              + sezione cover_letter
 
 ## Scelte
 
-- **Lettera breve, in due parti: apertura con il lavoro attuale + cosa colpisce dell'annuncio** — scelta
-  dell'utente, sul modello delle sue lettere.
-- **Few-shot con le lettere del candidato** — scelta dell'utente: il modello imita tono e lunghezza invece di
+- **Lettera breve, in due parti: apertura con il lavoro attuale + cosa colpisce dell'annuncio** — sul modello delle sue lettere.
+- **Few-shot con le lettere del candidato** — il modello imita tono e lunghezza invece di
   partire da zero. L'utente ha tolto dal file la lettera sui "3-5 anni che non ho", perché il modello non ne copi
   lo schema.
-- **Il modello non vede `cosa_manca`** — scelta dell'utente: non deve scrivere dei requisiti che mancano.
+- **Il modello non vede `cosa_manca`** — non deve scrivere dei requisiti che mancano.
 - **Lingua dell'annuncio: italiano se è in italiano, altrimenti inglese, con l'apertura inglese tradotta una volta**
-  — scelta dell'utente (opzione A). Gli esempi restano in italiano.
-- **Annunci in tedesco o francese scartati nel filtro dopo l'estrazione** — scelta dell'utente: la lingua la
+  — Gli esempi restano in italiano.
+- **Annunci in tedesco o francese scartati nel filtro dopo l'estrazione** — la lingua la
   riconosce già l'estrazione, e così meno annunci arrivano a scoring e lettera. Fatto come task 7 del piano 03.
-- **Soglia 60, in `config.yaml`** — scelta dell'utente.
-- **Uscita in `cv/modifiche/letter/<azienda>_<posizione>.txt`** — scelta dell'utente. `cv/` è già nel `.gitignore`.
-- **Apertura fissa in config, il modello scrive solo la seconda parte** *(proposta)* — l'utente ha detto che la
+- **Soglia 60, in `config.yaml`**
+- **Uscita in `cv/modifiche/letter/<azienda>_<posizione>.txt`** — `cv/` è già nel `.gitignore`.
+- **Apertura fissa in config, il modello scrive solo la seconda parte** — l'utente ha detto che la
   descrizione del ruolo "sarà sempre quella". Così non può essere riscritta male, e il controllo sulle invenzioni
   riguarda solo la parte nuova.
-- **Il modello non riceve il CV, solo profilo e interessi** *(proposta)* — l'esperienza è già nell'apertura. Senza
+- **Il modello non riceve il CV, solo profilo e interessi** — l'esperienza è già nell'apertura. Senza
   CV il modello non ha risultati da citare, e il controllo sui numeri si può fare contro il solo annuncio. È il modo
   in cui il codice, e non il prompt, garantisce la regola di `CLAUDE.md` sulle invenzioni. *Cambiata nel task 6:
   l'utente vuole esempi concreti dai suoi progetti, quindi il modello vede il CV.*
-- **Esempi letti dal file `cover_letter.txt`, separati dalle righe di trattini** *(proposta)* — per aggiungere una
+- **Esempi letti dal file `cover_letter.txt`, separati dalle righe di trattini** — per aggiungere una
   lettera non serve toccare il codice. Il percorso è in config.
-- **Testo libero, non output strutturato** *(proposta)* — c'è un solo campo, e il JSON costringe a fare l'escape di
+- **Testo libero, non output strutturato** — c'è un solo campo, e il JSON costringe a fare l'escape di
   a capo e virgolette. I controlli si fanno sul testo.
-- **Una nuova chiamata se i controlli falliscono, poi errore senza salvare** *(proposta)* — come `TENTATIVI` negli
+- **Una nuova chiamata se i controlli falliscono, poi errore senza salvare** — come `TENTATIVI` negli
   altri tool. Meglio nessuna lettera che una con un numero inventato.
-- **La soglia la controlla il codice nel tool, non solo il prompt dell'agente** *(proposta)* — come il filtro del
+- **La soglia la controlla il codice nel tool, non solo il prompt dell'agente** — come il filtro del
   piano 03: anche se l'agente sbaglia, sotto soglia il modello non parte.
-- **Punteggio salvato nel `Contesto`** *(proposta)* — è lo schema già usato per l'estrazione: il tool non riceve
+- **Punteggio salvato nel `Contesto`** — è lo schema già usato per l'estrazione: il tool non riceve
   dati dall'agente.
-- **Se il nome del file esiste già si sovrascrive** *(proposta)* — rilanciare lo stesso annuncio aggiorna la
+- **Se il nome del file esiste già si sovrascrive** — rilanciare lo stesso annuncio aggiorna la
   lettera. Due annunci con stessa azienda e stesso titolo (es. due sedi) producono lettere quasi uguali.
 - **Stesso modello e stessa sezione `llm`** — come nei piani 2 e 3; in `Contesto` c'è un campo `llm_lettera` a
   parte, così i test usano un modello finto.
@@ -275,7 +274,7 @@ Casi delicati da controllare in revisione:
     definito del task 6 è quello che l'utente ha scelto di portare nel progetto.
 
 - [x] **Task 6 — prompt con ruolo definito e CV**
-  - Descrizione: cambia la scelta "il modello non riceve il CV" (decisione dell'utente dopo le prove del task 5).
+  - Descrizione: cambia la scelta "il modello non riceve il CV" (dopo le prove del task 5).
     `PROMPT_LETTERA` dà al modello il ruolo del candidato (curioso, umile, concreto, scrive come parla) invece di
     elencare espressioni da usare o evitare. Il modello riceve il CV (`leggi_cv`, senza contatti e link) e cita uno o
     due progetti collegati a quello che gli interessa dell'annuncio. I numeri sono ammessi se sono nell'annuncio o

@@ -60,12 +60,12 @@ scraping/
   passare `LogTracce`.
 - **`test_estrazione.py` → `prova_grafo.py`, `test_scraping.py` → `prova_scraping.py`** — dentro `tests/` un file
   `test_*.py` verrebbe raccolto da pytest; sono prove a mano, non test.
-- **Anche `scraping/test_scraping.py` va in `tests/`** — scelta dell'utente: non serve al sistema.
-- **Nomi in inglese** — scelta dell'utente. `llm.py`, `notion.py`, `schema.py`, `linkedin.py` sono già in inglese e
+- **Anche `scraping/test_scraping.py` va in `tests/`** — non serve al sistema.
+- **Nomi in inglese** — `llm.py`, `notion.py`, `schema.py`, `linkedin.py` sono già in inglese e
   restano. `filtri.py` di `agente/` diventa `rules.py` e non `post_filters.py`, perché oltre allo scarto calcola zona
   e bonus.
-- **Niente `__init__.py`** — scelta dell'utente: con Python 3.12 `from agente.graph import …` funziona anche senza.
-- **Solo la docstring in testa al file** — scelta dell'utente. Va contro la regola di `CLAUDE.md` ("Commenti e
+- **Niente `__init__.py`** — con Python 3.12 `from agente.graph import …` funziona anche senza.
+- **Solo la docstring in testa al file** — Va contro la regola di `CLAUDE.md` ("Commenti e
   docstring in italiano, brevi, che spiegano il perché"; "il codice che gira in un thread diverso lo dice nella
   docstring"): quello che serve davvero (thread-safety, metodi interni di JobSpy) si sposta nella docstring in testa.
   Restano le `description` dei campi Pydantic e i testi dei prompt: non sono commenti, li legge il modello.

@@ -69,12 +69,12 @@ tests/test_web_app.py
 
 ## Scelte
 
-- **Server con `http.server` della libreria standard e pagina statica** — scelta dell'utente. Zero dipendenze
+- **Server con `http.server` della libreria standard e pagina statica** — Zero dipendenze
   nuove, e per tre endpoint in sola lettura basta. Scartati: FastAPI + uvicorn (due dipendenze solo per leggere
   una tabella) e Streamlit (pesante, e il suo layout va contro il pannello laterale in stile Apple).
-- **"In lavorazione" = righe `in_corso`** — scelta dell'utente: basta sapere se un lavoratore ci sta lavorando, il
+- **"In lavorazione" = righe `in_corso`** — basta sapere se un lavoratore ci sta lavorando, il
   passo non interessa.
-- **Gli scartati prima dell'LLM si vedono, con un tag** — scelta dell'utente. Sono nel file del giorno, non nella
+- **Gli scartati prima dell'LLM si vedono, con un tag** — Sono nel file del giorno, non nella
   coda.
 - **Sola lettura, senza pulsanti che cambiano la coda** — mia scelta: per vedere cosa fa il sistema non serve
   altro, e così la UI non può rompere la coda.
@@ -88,7 +88,7 @@ tests/test_web_app.py
 - **Solo `127.0.0.1`** — mia scelta: la pagina mostra CV, lettere e annunci, e non deve essere visibile dalla rete.
 - **Il dettaglio viene dall'`esito` nella coda, non da Notion** — l'`esito` è lo `Stato` del grafo e contiene già
   tutti i campi della pagina e la lettera.
-- **Cartella `web-app/` con il trattino** — scelta dell'utente. Non è un nome importabile in Python, quindi
+- **Cartella `web-app/` con il trattino** — Non è un nome importabile in Python, quindi
   `server.py` importa `dati.py` dalla sua cartella e i test lo caricano con `importlib`.
 
 - **`python scheduler.py --app`** — chiesto dall'utente dopo l'approvazione del piano (task 6): un solo comando

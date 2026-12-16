@@ -159,70 +159,69 @@ tests/
 ## Scelte
 
 - **Un tool dell'agente, non codice dopo l'agente** — *(parte A; superata dalla parte B, dove Notion è un nodo)*
-- **Prima la pagina con i campi, poi la lettera nel corpo** — scelta dell'utente. Si è verificato che l'API lo
+- **Prima la pagina con i campi, poi la lettera nel corpo** — Si è verificato che l'API lo
   permette: creazione della pagina e aggiunta di blocchi sono due chiamate separate.
-- **Campi del database invariati** — scelta dell'utente. I 18 campi letti dal database il 12/12/2026 sono quelli
+- **Campi del database invariati** — I 18 campi letti dal database il 12/12/2026 sono quelli
   che il vecchio codice riempiva.
-- **Una pagina per ogni annuncio valutato, anche sotto la soglia della lettera** *(proposta)* — come faceva il
+- **Una pagina per ogni annuncio valutato, anche sotto la soglia della lettera** — come faceva il
   vecchio script: sotto la soglia la pagina c'è ma senza lettera. Gli annunci scartati dai filtri non vanno su
   Notion.
-- **Il controllo su scartati e non valutati lo fa il codice nel tool** *(proposta)* — come la soglia nel piano 05:
+- **Il controllo su scartati e non valutati lo fa il codice nel tool** — come la soglia nel piano 05:
   anche se l'agente sbaglia, Notion non riceve pagine vuote. Nella parte B lo fanno gli archi.
-- **Niente doppioni: prima di creare si cerca il Job ID nel database** *(proposta)* — lo script di prova si lancia
+- **Niente doppioni: prima di creare si cerca il Job ID nel database** — lo script di prova si lancia
   più volte sullo stesso file del giorno; senza controllo ogni prova creerebbe pagine nuove. Costa una chiamata di
   ricerca per annuncio.
-- **Se l'aggiunta della lettera fallisce la pagina resta, e il tool lo dice** *(proposta)* — la pagina con i campi
+- **Se l'aggiunta della lettera fallisce la pagina resta, e il tool lo dice** — la pagina con i campi
   è già utile; il messaggio d'errore riporta l'URL, così la lettera si può incollare a mano dal file in
   `cv/modifiche/letter/`.
-- **Client fatto a mano con `requests`, non l'SDK `notion-client`** *(proposta)* — servono tre chiamate, il vecchio
+- **Client fatto a mano con `requests`, non l'SDK `notion-client`** — servono tre chiamate, il vecchio
   codice funzionava così, e non si aggiunge una libreria.
-- **Client nel `Contesto`** *(proposta)* — come i modelli: nei test si passa un client finto che non chiama Notion.
-- **`LIMITE_PASSI` da 10 a 12** *(proposta; sparisce nella parte B)* — con quattro tool i passi diventano 9
+- **Client nel `Contesto`** — come i modelli: nei test si passa un client finto che non chiama Notion.
+- **`LIMITE_PASSI` da 10 a 12** *(sparisce nella parte B)* — con quattro tool i passi diventano 9
   (agente e tool per quattro volte, poi l'agente): 10 lascerebbe un solo passo di margine.
 
 Parte B:
 
-- **Il sistema parte da `scheduler.py` e scraping e agente si parlano tramite una coda SQLite** — scelta
-  dell'utente. SQLite è nella libreria standard. Regge scraping e agente che scrivono insieme da thread diversi, e
+- **Il sistema parte da `scheduler.py` e scraping e agente si parlano tramite una coda SQLite** — SQLite è nella libreria standard. Regge scraping e agente che scrivono insieme da thread diversi, e
   una UI può leggerlo da un altro processo.
-- **Grafo fisso al posto dell'agente centrale** — scelta dell'utente.
+- **Grafo fisso al posto dell'agente centrale**
   - Nella prova del 12/12 (60 annunci) l'agente centrale ha fatto 144 delle 219 chiamate al modello, senza un
     errore di smistamento.
   - Le sue decisioni le garantiva già il codice dei tool.
   - Un grafo con stato, nodi e archi condizionali è l'orchestrazione che il `CLAUDE.md` mette tra gli obiettivi.
-- **I prompt dei nodi sono quelli dei tool di oggi** — scelta dell'utente. Così l'esperimento cambia solo
+- **I prompt dei nodi sono quelli dei tool di oggi** — Così l'esperimento cambia solo
   l'orchestrazione.
-- **Stato in Pydantic, non dizionari o JSON** — scelta dell'utente. I campi sono noti e i tipi si validano; il JSON
+- **Stato in Pydantic, non dizionari o JSON** — I campi sono noti e i tipi si validano; il JSON
   resta solo ai bordi (coda e checkpoint). Provato su LangGraph 1.3.3: tra un nodo e l'altro gli oggetti restano
   `BaseModel`.
-- **Parallelismo tra annunci (K lavoratori), non per passo** — scelta dell'utente. Una coda per passo non avrebbe
+- **Parallelismo tra annunci (K lavoratori), non per passo** — Una coda per passo non avrebbe
   i passi sempre occupati: 5 annunci su 6 si fermano dopo l'estrazione.
 - **K thread sulla coda invece di `grafo.batch`** — `batch` vuole una lista già pronta, mentre gli annunci
   arrivano man mano dallo scraping. Il risultato è lo stesso: K annunci insieme, ognuno lungo tutto il grafo.
-- **Checkpoint su SQLite** — scelta dell'utente: la ripresa dal nodo fallito sopravvive al riavvio del programma.
+- **Checkpoint su SQLite** — la ripresa dal nodo fallito sopravvive al riavvio del programma.
   Provato con `InMemorySaver`: dopo un errore su Notion il grafo riparte da `notion` e tiene la lettera già
   scritta.
-- **Checkpoint in un file suo (`dati/checkpoint.db`)** *(proposta)* — le tabelle le gestisce LangGraph; `coda.db`
+- **Checkpoint in un file suo (`dati/checkpoint.db`)** — le tabelle le gestisce LangGraph; `coda.db`
   resta solo nostro e semplice da leggere per la UI.
-- **Un `Contesto` per lavoratore** *(proposta)* — la `requests.Session` del client Notion non è garantita sicura
+- **Un `Contesto` per lavoratore** — la `requests.Session` del client Notion non è garantita sicura
   tra thread. Con un contesto per thread non si condivide nulla che possa dare problemi.
-- **Lista dei tipi ammessi nel serializzatore** *(proposta)* — nella prova LangGraph avvisa che deserializzare
+- **Lista dei tipi ammessi nel serializzatore** — nella prova LangGraph avvisa che deserializzare
   tipi non registrati "sarà bloccato in una versione futura".
-- **Checkpoint cancellato quando l'annuncio è chiuso bene** *(proposta)* — serve solo a riprendere gli errori;
+- **Checkpoint cancellato quando l'annuncio è chiuso bene** — serve solo a riprendere gli errori;
   così il file non cresce senza fine.
-- **Errori ritentati alla partenza e prima di ogni ricerca, al massimo `max_tentativi` volte** *(proposta)* —
+- **Errori ritentati alla partenza e prima di ogni ricerca, al massimo `max_tentativi` volte** —
   un annuncio che fallisce sempre non gira per sempre. Si riprova più tardi, non subito: gli errori tipici (API
   giù, limite di frequenza) non passano in pochi secondi.
-- **Lettera che non passa i controlli: pagina Notion senza lettera** *(proposta)* — oggi l'agente, ricevuto
+- **Lettera che non passa i controlli: pagina Notion senza lettera** — oggi l'agente, ricevuto
   l'errore della lettera, si ferma e la pagina non viene creata. La pagina con i campi è utile comunque, e
   `problemi_lettera` dice perché la lettera manca.
-- **File rinominati: `tools.py` → `nodi.py`, `agente.py` → `grafo.py`** *(proposta)* — i nomi dicono cosa c'è
+- **File rinominati: `tools.py` → `nodi.py`, `agente.py` → `grafo.py`** — i nomi dicono cosa c'è
   dentro: non ci sono più tool né agente.
 
 Dipendenze:
 - `requests` (parte A), già installato perché lo usa JobSpy. Si aggiunge a `requirements.txt` perché ora il
   progetto lo usa direttamente.
-- `langgraph-checkpoint-sqlite` (parte B, scelta dell'utente), versione 3.2.0 installata il 13/12/2026: non ha
+- `langgraph-checkpoint-sqlite` (parte B), versione 3.2.0 installata il 13/12/2026: non ha
   cambiato le versioni di `langgraph` (1.3.3) e `langgraph-checkpoint` (4.3.2).
 
 Rischi noti:

@@ -79,33 +79,33 @@ config.yaml              + sezione candidato; percorso del CV completo
 
 ## Scelte
 
-- **Score dato dal modello, deciso da `perche` e `cosa_manca`** — scelta dell'utente: si continua nella direzione del
+- **Score dato dal modello, deciso da `perche` e `cosa_manca`** — si continua nella direzione del
   vecchio script.
-- **Interessi in `config.yaml`, su due livelli (alti / bassi)** — scelta dell'utente: computer vision e agenti AI
+- **Interessi in `config.yaml`, su due livelli (alti / bassi)** — computer vision e agenti AI
   pesano di più; la parte di data si considera ma con score basso. Le preferenze stanno in config, non nel codice.
-- **Gli interessi entrano nel prompt, non come bonus/malus nel codice** *(proposta)* — per applicare un punteggio
+- **Gli interessi entrano nel prompt, non come bonus/malus nel codice** — per applicare un punteggio
   fisso nel codice servirebbe un campo in più che classifichi l'area dell'annuncio. Il modello vede già mansioni e
   interessi, e lo score resta deciso dai motivi scritti in `perche`.
-- **Profilo del candidato spostato dal prompt a `config.yaml`** *(proposta)* — il vecchio era scritto a mano nel
+- **Profilo del candidato spostato dal prompt a `config.yaml`** — il vecchio era scritto a mano nel
   prompt; in config si aggiorna senza toccare il codice.
-- **Filtri dopo l'estrazione e prima del tool di scoring** — scelta dell'utente. Calcolati in `estrazione_feature`
-  e ricontrollati da `valutazione_annuncio` *(proposta)*: l'agente sa di fermarsi senza un giro in più, e anche se
+- **Filtri dopo l'estrazione e prima del tool di scoring** — Calcolati in `estrazione_feature`
+  e ricontrollati da `valutazione_annuncio`: l'agente sa di fermarsi senza un giro in più, e anche se
   chiama il tool lo stesso il modello non parte.
-- **Il tool di scoring riceve solo l'`id`; l'`Estrazione` del 2a è in un dizionario del contesto** *(proposta)* —
+- **Il tool di scoring riceve solo l'`id`; l'`Estrazione` del 2a è in un dizionario del contesto** —
   è lo schema del piano 2, e l'agente non può alterare i dati che ricopierebbe negli argomenti. In alternativa, lo
   stato del grafo (`state_schema` di `create_agent`, con il tool che restituisce un `Command`) è più "LangGraph",
   ma è più codice per lo stesso risultato.
-- **CV completo dal YAML, non dal PDF** *(proposta)* — è il file master (sarà la fonte del passo 4); togliere
+- **CV completo dal YAML, non dal PDF** — è il file master (sarà la fonte del passo 4); togliere
   `contatti` e `link` da una struttura è più sicuro che farlo con le regex sul testo del PDF.
-- **Al modello di scoring vanno descrizione ed `Estrazione`** *(proposta)* — le `mansioni` estratte sono solo 20
+- **Al modello di scoring vanno descrizione ed `Estrazione`** — le `mansioni` estratte sono solo 20
   parole e da sole non bastano a confrontare l'annuncio con il CV. La descrizione si paga una seconda volta: ~2.600
   token per annuncio.
 - **Bonus di zona del vecchio script mantenuto** — `scoring.zone_bonus` e `priority_zone_words` sono già in config.
-- **+10 agli annunci in italiano in Svizzera** — scelta dell'utente: sono i più interessanti. In config come
+- **+10 agli annunci in italiano in Svizzera** — sono i più interessanti. In config come
   `swiss_language_bonus` (bonus per lingua, solo in Svizzera), si somma al bonus di zona. La Svizzera si riconosce
   dalle `swiss_words` nella località, non dalla zona: "Ticino/Como" comprende Como, che è in Italia.
 - **Stesso modello, stessa sezione `llm`** — come nel piano 2.
-- **Un commit per task** — regola di `CLAUDE.md`; nel piano 2 l'utente aveva scelto un commit unico.
+- **Un commit per task** — regola di `CLAUDE.md`; nel piano 2 c'era un commit unico.
 
 Dipendenze: nessuna nuova (`pyyaml` c'è già).
 
