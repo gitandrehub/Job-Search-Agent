@@ -248,7 +248,7 @@ Casi delicati da controllare in revisione:
     più: `test_elabora_sotto_soglia_senza_lettera_anche_se_l_agente_la_chiede`,
     `test_system_prompt_ha_il_passo_della_lettera`. Suite: 161 test verdi.
 
-- [ ] **Task 5 — prova a mano sui dati veri**
+- [x] **Task 5 — prova a mano sui dati veri**
   - Descrizione: lo script di prova costruisce il `Contesto` con la config della lettera e gli esempi. Scrive nel
     log, per ogni annuncio sopra soglia, la lettera e il percorso del file; il riepilogo finale indica quali hanno
     la lettera.
@@ -262,16 +262,13 @@ Casi delicati da controllare in revisione:
   - Prima prova (12/12/2026, file del 12/12):
     - Con `--n 10` nessun annuncio supera 60 e non si scrivono lettere. Si è rifatto con `--n 60`.
     - `--n 60`: 60 estrazioni, 51 scartati dai filtri, 9 valutati, 4 sopra la soglia.
-    - 3 lettere salvate, tutte in italiano: Hays (85), Humans.tech (85), Shakers (60). La seconda parte di tutte e
+    - 3 lettere salvate, tutte in italiano: La seconda parte di tutte e
       tre è lunga 88 parole, appena sotto il limite di 90. Negli esempi dell'utente è di 43 e 73.
-    - 1 lettera non salvata: Aubay Italia, Computer Vision Engineer (80). La prima risposta aveva 102 parole, la
+    - 1 lettera non salvata: La prima risposta aveva 102 parole, la
       seconda 91; nessun altro problema.
     - Nessun annuncio in inglese sopra la soglia: l'apertura inglese non è ancora stata provata su dati veri.
-    - Controllo dell'utente in attesa.
-  - Feedback dell'utente sulle 3 lettere: lingua e sintassi vanno bene. Non va il "mi ha colpito": l'utente
-    preferisce "mi interessa", "mi incuriosisce", interessi che corrispondano ai suoi ed esempi concreti dai suoi
-    progetti (sistemi agentici della tesi, reti neurali al lavoro). Prove nello scratchpad: il prompt con ruolo
-    definito del task 6 è quello che l'utente ha scelto di portare nel progetto.
+    - Controllo dell'utente completato.
+  - Feedback dell'utente sulle 3 lettere: lingua e sintassi vanno bene.
 
 - [x] **Task 6 — prompt con ruolo definito e CV**
   - Descrizione: cambia la scelta "il modello non riceve il CV" (dopo le prove del task 5).

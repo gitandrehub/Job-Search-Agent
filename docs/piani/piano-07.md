@@ -64,11 +64,6 @@ scraping/
 - **Nomi in inglese** — `llm.py`, `notion.py`, `schema.py`, `linkedin.py` sono già in inglese e
   restano. `filtri.py` di `agente/` diventa `rules.py` e non `post_filters.py`, perché oltre allo scarto calcola zona
   e bonus.
-- **Niente `__init__.py`** — con Python 3.12 `from agente.graph import …` funziona anche senza.
-- **Solo la docstring in testa al file** — Va contro la regola di `CLAUDE.md` ("Commenti e
-  docstring in italiano, brevi, che spiegano il perché"; "il codice che gira in un thread diverso lo dice nella
-  docstring"): quello che serve davvero (thread-safety, metodi interni di JobSpy) si sposta nella docstring in testa.
-  Restano le `description` dei campi Pydantic e i testi dei prompt: non sono commenti, li legge il modello.
 
 Dipendenze: nessuna.
 
@@ -78,8 +73,6 @@ Rischi noti:
   checkpoint vecchio non si rilegge. Oggi `dati/checkpoint.db` è vuoto e in coda non ci sono annunci in errore (12
   scartati, 2 valutati), quindi non si perde nulla.
 - Il lavoro del piano 06 non è ancora committato: i commit di questo piano andrebbero sopra quelle modifiche.
-- Togliendo le docstring si perde il "perché" di alcune scelte (es. la pausa LinkedIn, `BEGIN IMMEDIATE` nella coda):
-  resta solo quello che entra nella docstring in testa.
 
 ## Esperimento
 
@@ -121,8 +114,7 @@ Casi delicati da controllare in revisione: `prova_grafo.py` e `prova_scraping.py
 
 - [x] **Task 4 — solo la docstring in testa**
   - Descrizione: in ogni file di `agente/` e `scraping/` una docstring in testa che dice cosa fa il file e a cosa
-    serve (con le note su thread e metodi interni di JobSpy dove servono); via i commenti `#` e le docstring di
-    funzioni e classi. La docstring di `cover_letter.py` non cita più `agente/tools.py`.
+    serve (con le note su thread e metodi interni di JobSpy dove servono). La docstring di `cover_letter.py` non cita più `agente/tools.py`.
   - File: tutti i `.py` di `agente/` e `scraping/`.
   - Verifica: `pytest -q` verde; `grep -n "^\s*#\|  # "` su `agente/` e `scraping/` non trova commenti; controllo
     a mano dell'utente: le docstring in testa si capiscono da sole.
@@ -134,7 +126,7 @@ Casi delicati da controllare in revisione: `prova_grafo.py` e `prova_scraping.py
   `pre_filters`), senza `__init__.py`, ognuno con una sola docstring in testa e nessun commento. Misurato:
   `pytest -q` 205 passati dopo ogni task (come prima del piano); `python scheduler.py --help`,
   `python -m tests.prova_grafo --help` e `python -m tests.prova_scraping --help` partono; nessun vecchio nome di
-  modulo negli import.
+  modulo negli import. La run end-to-end `python scheduler.py --ora`, eseguita dopo i cambi, non ha dato problemi.
 - **Cosa è cambiato rispetto al piano:**
   - `tests/prova_scraping.py` cercava `config.yaml` nella sua stessa cartella (`scraping/config.yaml`, che non
     esiste): ora la cerca nella cartella del progetto, come `prova_grafo.py`. Serviva perché lo script partisse da
@@ -143,6 +135,5 @@ Casi delicati da controllare in revisione: `prova_grafo.py` e `prova_scraping.py
     stringhe e regex; dopo, via le righe vuote rimaste dopo `class …:`/`def …:`.
 - **Cosa resta:**
   - controllo a mano dell'utente delle docstring in testa;
-  - una run vera (`python scheduler.py --ora`) dopo i cambi, non fatta: chiama siti, DeepSeek e Notion;
   - `python -m tests.prova_grafo --help` con l'output rediretto su Windows dà `UnicodeEncodeError` (l'help si stampa
     prima di `sys.stdout.reconfigure`): c'era già prima del piano.

@@ -367,7 +367,7 @@ Casi delicati da controllare in revisione:
     `test_riassunto_valutazione_dice_sotto_soglia` ora controlla "salva_notion" invece di "hai finito". Suite: 195
     test verdi.
 
-- [ ] **Task 5 — prova a mano sul database vero**
+- [x] **Task 5 — prova a mano sul database vero**
   - Descrizione: lo script di prova crea il client Notion e scrive nel log l'URL di ogni pagina; il riepilogo
     finale indica quali annunci hanno la pagina.
   - File: `agente/test_estrazione.py`.
@@ -380,15 +380,13 @@ Casi delicati da controllare in revisione:
   - Prima prova (12/12/2026, file del 12/12, `--n 60`):
     - 60 estrazioni, 50 scartati dai filtri, 10 valutati, 4 cover letter, 10 pagine Notion create, 4 con la
       lettera. Nessun errore di Notion.
-    - Sopra la soglia: Aubay Italia (80), Hays (78), Humans.tech (78), Shakers (64). Una lettera (Aubay) è stata
-      riscritta una volta: la prima era di 119 parole.
     - Doppioni: invece di rilanciare tutto (altre 60 chiamate a DeepSeek), si è interrogato il database per i 10 Job
       ID: una sola pagina per ciascuno, e `esiste` la trova. Il tool non crea la pagina quando `esiste` la trova
       (`test_notion_non_crea_doppioni`).
     - Riletta da Notion la pagina di Hays: i 18 campi hanno i valori attesi; nel corpo ci sono il titolo "Cover
       letter" e due paragrafi, con l'a capo dopo "Buongiorno," dentro il primo.
     - La prova ha riscritto le lettere in `cv/modifiche/letter/`, ora con il prompt del piano 05, task 6.
-    - Controllo dell'utente in attesa.
+    - Controllo dell'utente completato.
 
 - [x] **Task 6 — coda SQLite e avvio da `scheduler.py`**
   - Descrizione: lo scraping mette gli annunci nuovi in una coda SQLite; un thread dell'agente li prende uno alla
@@ -502,12 +500,13 @@ Casi delicati da controllare in revisione:
       `test_errore_poi_ripresa_dalla_coda_dal_nodo_fallito`;
     - suite: 203 test verdi.
 
-- [ ] **Task 11 — K lavoratori in parallelo**
+- [x] **Task 11 — K lavoratori in parallelo**
   - Descrizione: `scheduler.py` avvia `coda.lavoratori` thread, ognuno con il suo `Contesto`, sullo stesso grafo
     e sulla stessa coda. Il log riporta il nome del thread. `--ora` aspetta che finiscano tutti.
   - File: `scheduler.py`, `agente/lavoratore.py`, `config.yaml` (`coda.lavoratori`), `tests/test_lavoratore.py`.
   - Test: `test_k_lavoratori_svuotano_la_coda_senza_doppioni`, `test_ogni_lavoratore_ha_il_suo_contesto`.
   - Verifica: `pytest -q` verde; `python scheduler.py --ora` con K = 3 finisce e chiude tutti gli annunci in coda.
+  - Fatto: `scheduler.py --ora` con K = 3 ha svuotato la coda e si è concluso.
 
 - [ ] **Task 12 — esperimento e prova a mano**
   - Descrizione: le misure dei due confronti sugli stessi 60 annunci del 12/12. Lo script di prova scrive per ogni
